@@ -6,7 +6,7 @@
 import { addCloseButton } from './dialogs.js';
 import { COMMANDS } from './voice-commands.js';
 
-const LEAD = 'Say a command on its own, in Polish or English, in Auto or in your turn in Manual. Inside a longer sentence it is sent as words. A command is never sent to the agent.';
+const LEAD = 'Say a command on its own, in Polish or English, in your turn. Inside a longer sentence it is sent as words. A command is never sent to the agent.';
 
 export class VoiceHelp {
   constructor(root = document.body) {

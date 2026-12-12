@@ -30,9 +30,15 @@ ENGINE = re.compile(r"[a-z][a-z0-9-]*")
 BROWSER = "browser"
 """The browser's own speech, the voice engine chosen until the person chooses another."""
 SIDES = ("woman", "man")
-RETIRED = ("kernel.voiceReadNew", "kernel.voiceBriefAnswers")
+RETIRED = (
+    "kernel.voiceReadNew",
+    "kernel.voiceBriefAnswers",
+    "kernel.voiceMode",
+    "kernel.voicePause",
+)
 """Settings no longer kept: reading new answers aloud is a session's own choice in its chat,
-and a spoken message always asks for a brief answer."""
+a spoken message always asks for a brief answer, and the conversation listens only in a turn
+the person opens and sends."""
 
 
 def _language(text: str) -> str | None:
@@ -123,35 +129,6 @@ VOICES = Setting(
     scope="device",
     valid=_voices,
     order=25,
-    listed=False,
-)
-
-MODE = Setting(
-    name="voiceMode",
-    value_type=str,
-    default="auto",
-    label="Listening",
-    description=(
-        "Manual listens after a tap or Space and sends at the next. Auto starts listening by"
-        " itself and sends after a pause."
-    ),
-    choices=("manual", "auto"),
-    choice_labels=("Manual", "Auto"),
-    order=26,
-    listed=False,
-)
-
-PAUSE = Setting(
-    name="voicePause",
-    value_type=float,
-    default=2.0,
-    label="Pause before sending",
-    description=(
-        "How long a silence ends your turn in Auto. A new value applies from the next turn."
-    ),
-    choices=(1.0, 1.5, 2.0, 3.0, 4.0, 5.0),
-    choice_labels=("1 second", "1.5 seconds", "2 seconds", "3 seconds", "4 seconds", "5 seconds"),
-    order=27,
     listed=False,
 )
 
@@ -285,5 +262,5 @@ engines."""
 FORMER: tuple[Setting[Any], ...] = (VOICES, LISTENER)
 """What was kept before, for the page to carry over into the new choices once."""
 
-TALK: tuple[Setting[Any], ...] = (MODE, PAUSE, TONES, PROGRESS, PROGRESS_EVERY)
-"""How the conversation mode listens, marks its turns and says its progress."""
+TALK: tuple[Setting[Any], ...] = (TONES, PROGRESS, PROGRESS_EVERY)
+"""How the conversation mode marks its turns and says its progress."""

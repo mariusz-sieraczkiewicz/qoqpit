@@ -1,6 +1,6 @@
 """The voice engines' logic, run as modules in a browser with stand-ins for the services, the
 microphone and the player: the parts a service reads in, what a service wrote down cleaned,
-listening cut at pauses into WAV pieces, a key kept on the device only with the browser
+listening recorded into WAV pieces, a key kept on the device only with the browser
 taking over while it is missing or refused, and the engine's speaker and listener."""
 
 from typing import Any
@@ -124,7 +124,7 @@ def test_what_a_service_wrote_down_is_cleaned_of_captions_and_loops(browser: Bro
     ]
 
 
-def test_listening_is_cut_at_pauses_into_wav_pieces_of_16_khz(browser: Browser) -> None:
+def test_listening_is_recorded_whole_into_wav_pieces_of_16_khz(browser: Browser) -> None:
     with modules(browser) as page:
         result = run(
             page,
@@ -133,22 +133,22 @@ def test_listening_is_cut_at_pauses_into_wav_pieces_of_16_khz(browser: Browser) 
             const got = [];
             const feed = (level, seconds) => { for (let t = 0; t < seconds; t += 0.1) {
                 const piece = pieces.feed(block(level), 0.1); if (piece) got.push(piece); } };
-            feed(0, 1); feed(0.3, 1.5); feed(0, 1);
-            feed(0.3, 0.1); feed(0, 1);
-            feed(0.3, 0.6);
-            const rest = pieces.end();
-            const wav = capture.wavOf(got[0], 48000);
+            feed(0, 1); feed(0.3, 1.5); feed(0, 1); feed(0.3, 0.6);
+            const early = got.length;
+            const whole = pieces.end();
+            feed(0, 1); feed(0.3, 0.1);
+            const click = pieces.end();
+            feed(0.3, 31);
+            const wav = capture.wavOf(whole, 48000);
             const header = new DataView(await wav.arrayBuffer());
-            return { count: got.length, blocks: got[0].length, rest: rest?.length ?? 0,
-                type: wav.type,
+            return { early, click, blocks: whole.length, long: got.length, type: wav.type,
                 rate: header.getUint32(24, true), bytes: wav.size,
                 riff: String.fromCharCode(...new Uint8Array(await wav.slice(0, 4).arrayBuffer())) };
             """,
         )
 
-    assert result["count"] == 1
-    assert 20 <= result["blocks"] <= 30
-    assert result["rest"] > 0
+    assert (result["early"], result["click"], result["long"]) == (0, None, 1)
+    assert 34 <= result["blocks"] <= 37
     assert (result["riff"], result["type"], result["rate"]) == ("RIFF", "audio/wav", 16000)
     assert result["bytes"] == 44 + result["blocks"] * 1600 * 2
 
@@ -256,7 +256,7 @@ def test_the_engine_speaker_asks_for_the_next_part_while_one_plays_and_falls_bac
     assert result["after"] == "browser"
 
 
-def test_the_engine_listener_writes_down_each_phrase_and_finishes_with_the_last_words(
+def test_the_engine_listener_writes_down_each_piece_and_finishes_with_the_last_words(
     browser: Browser,
 ) -> None:
     with modules(browser) as page:
@@ -282,7 +282,7 @@ def test_the_engine_listener_writes_down_each_phrase_and_finishes_with_the_last_
             };
             const handle = listener.start(options);
             await settle();
-            say(0, 0.5); say(0.3, 1); say(0, 1);
+            say(0, 0.5); say(0.3, 31);
             await settle(20);
             say(0.3, 0.8);
             await handle.finish();
@@ -293,7 +293,7 @@ def test_the_engine_listener_writes_down_each_phrase_and_finishes_with_the_last_
             refuse = true;
             const again = listener.start(options);
             await settle();
-            say(0.3, 0.6); say(0, 1);
+            say(0.3, 31);
             await settle(20);
             return { first, falls: browserListener.starts.length, said,
                 finish: typeof again.finish };

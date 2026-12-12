@@ -290,8 +290,8 @@ export class EngineSpeaker {
 }
 
 // The listener of voice-model.js in the engine that writes down what is said on this
-// device: the browser's own listening, or recordings cut at the person's pauses and written
-// down by the engine (voice-capture.js). An engine that fails hands the listening, as it
+// device: the browser's own listening, or recordings written down by the engine
+// (voice-capture.js). An engine that fails hands the listening, as it
 // goes on, to the browser.
 export class EngineListener {
   constructor({ engines, browser, scope = window, open = undefined }) {

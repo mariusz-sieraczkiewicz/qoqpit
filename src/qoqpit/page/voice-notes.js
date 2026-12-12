@@ -1,6 +1,6 @@
 // What a person says in a voice conversation about the session's notes, which knows nothing
 // of the page: asking for a note to be read, in English or Polish, by its title or the note
-// open beside the chat; and, over a note's reading that their voice paused, asking it to go
+// open beside the chat; and, over a note's reading that was paused, asking it to go
 // on or to stop. Each is recognised only as the whole of what was just said, and a request
 // that names no note of the session is the agent's, so that a sentence that only mentions a
 // note is sent to the agent as it is.

@@ -151,8 +151,6 @@ async def test_the_voice_settings_are_declared_shared_and_for_the_device() -> No
         "kernel.voice": ("shared", False),
         "kernel.voiceRate": ("shared", False),
         "kernel.voiceListening": ("device", False),
-        "kernel.voiceMode": ("shared", False),
-        "kernel.voicePause": ("shared", False),
         "kernel.voiceTones": ("shared", False),
         "kernel.voiceProgress": ("shared", False),
         "kernel.voiceProgressEvery": ("shared", False),
@@ -177,20 +175,20 @@ async def test_the_voice_settings_are_declared_shared_and_for_the_device() -> No
     assert voice["kernel.voice"]["value"] is True
     assert voice["kernel.voiceListening"]["value"] == ""
     assert lengths["spoken"] == VOICE_BRIEF
-    assert (voice["kernel.voiceMode"]["value"], voice["kernel.voicePause"]["value"]) == (
-        "auto",
-        2.0,
-    )
-    assert voice["kernel.voiceMode"]["choices"] == ["manual", "auto"]
     assert voice["kernel.voiceProgress"]["value"] is True
     assert voice["kernel.voiceProgressEvery"]["value"] == 45
 
 
-async def test_brief_spoken_answers_and_reading_new_answers_are_no_longer_kept(
+async def test_retired_voice_settings_are_no_longer_kept(
     tmp_path: Path,
 ) -> None:
     kept = {
-        "shared": {"kernel.voiceBriefAnswers": False, "kernel.voiceReadNew": True},
+        "shared": {
+            "kernel.voiceBriefAnswers": False,
+            "kernel.voiceReadNew": True,
+            "kernel.voiceMode": "auto",
+            "kernel.voicePause": 5.0,
+        },
         "devices": {"phone": {"kernel.voiceReadNew": True, "kernel.voiceListening": "pl-PL"}},
     }
     (tmp_path / "settings.json").write_text(json.dumps(kept))
@@ -198,7 +196,8 @@ async def test_brief_spoken_answers_and_reading_new_answers_are_no_longer_kept(
     listed = (await kernel.call("kernel.settings.list", {"device": "phone"}))["settings"]
     await kernel.call("kernel.settings.set", {"key": "kernel.voiceRate", "value": 1.25})
 
-    assert not {"kernel.voiceBriefAnswers", "kernel.voiceReadNew"} & {s["key"] for s in listed}
+    retired = {"voiceBriefAnswers", "voiceReadNew", "voiceMode", "voicePause"}
+    assert not {f"kernel.{name}" for name in retired} & {s["key"] for s in listed}
     assert json.loads((tmp_path / "settings.json").read_text()) == {
         "shared": {"kernel.voiceRate": 1.25},
         "devices": {"phone": {"kernel.voiceListening": "pl-PL"}},
@@ -220,8 +219,6 @@ async def test_brief_spoken_answers_and_reading_new_answers_are_no_longer_kept(
         ("kernel.voiceSide", "child", "Input should be one of"),
         ("kernel.voiceRate", 3.0, "one of 0.8"),
         ("kernel.voiceRate", 1.3, "one of 0.8"),
-        ("kernel.voiceMode", "push", "Input should be one of"),
-        ("kernel.voicePause", 2.5, "Input should be one of"),
         ("kernel.voiceProgressEvery", 15, "Input should be one of"),
     ],
 )

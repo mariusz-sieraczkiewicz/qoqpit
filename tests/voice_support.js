@@ -91,8 +91,8 @@ export const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 // The conversation mode with session `a`, its stand-ins and clock, and the conversation's
 // changes and the session's states to give it, as the chat and the session list give them.
-// `settings` holds the way of listening and the pause in seconds, which the test may change;
-// `tones` and `stops` record the tones played and the agents stopped.
+// `settings` holds the progress and the listening language, which the test may change; `say`
+// opens a turn, hears `text` and sends it with a press; `tones` and `stops` record the tones played and the agents stopped.
 export function talking(fields = {}) {
   const listener = fields.listener ?? standInListener();
   const speaker = standInSpeaker();
@@ -104,8 +104,6 @@ export function talking(fields = {}) {
     return { delivery: 'delivered', event: { id: `sent-${sends.length}` } };
   });
   const settings = {
-    mode: fields.mode,
-    pause: fields.pause,
     language: fields.language ?? 'pl-PL',
     progress: fields.progress,
     progressEvery: fields.progressEvery,
@@ -128,7 +126,13 @@ export function talking(fields = {}) {
   const tool = (n, name = 'Bash') => talk.changed({ session: 'a',
     event: { id: `t${n}`, kind: 'tool', sender: { kind: 'agent' }, waiting: false, tool: name, text: '{}' } });
   const state = (value, work = null) => talk.stateChanged({ id: 'a', name: 'Session a', state: value, work });
-  return { listener, speaker, clock, reader, sends, talk, taken, answered, tool, state, settings, tones, stops };
+  const say = async (text) => {
+    talk.press();
+    listener.phrase(text);
+    talk.press();
+    await settle();
+  };
+  return { listener, speaker, clock, reader, sends, talk, say, taken, answered, tool, state, settings, tones, stops };
 }
 
 // The settings as the kernel told them, changed by the test: `set(key, value)` tells the

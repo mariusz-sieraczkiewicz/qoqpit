@@ -296,9 +296,11 @@ def test_reading_dictation_and_the_conversation_use_the_chosen_engines(
 
     page.click(".voice-talk-button")
     page.get_by_role("button", name="Start talking").click()
+    page.locator(".voice-orb").press("Space")
     page.wait_for_function("window.__mic.recording() === 1")
     services.written = 1
     page.evaluate("window.__mic.say(1.2)")
+    page.locator(".voice-orb").press("Space")
     expect(page.locator(".msg.person .msg-body")).to_have_text(["Status?", "Co się zmieniło?"])
     expect(page.locator(".msg.agent .msg-body").last).to_have_text("Wszystko działa.")
     until(lambda: [said["text"] for said in services.spoken][-1:], ["Wszystko działa."])

@@ -1,7 +1,7 @@
 // Listening with a voice engine that writes down recordings (voice-engines.js), as the
-// listener of voice-model.js: the microphone's sound is cut at the person's pauses, as the
-// Ona cockpit cuts it, and each piece is written down while they go on speaking, so a phrase
-// arrives a moment after its pause. A piece is a 16-bit mono WAV file of about 16 kHz, which
+// listener of voice-model.js: what is said is recorded from where speech starts and written
+// down once listening is finished, a long one in pieces of LONGEST seconds, each written down
+// while the person goes on speaking. A piece is a 16-bit mono WAV file of about 16 kHz, which
 // is all speech needs. Besides the listener's own callbacks, `onBusy(busy)` says while speech
 // is heard or a piece is still being written down, and the handle's `finish()` stops
 // listening and resolves once what was said up to then has arrived.
@@ -10,10 +10,9 @@ import { spokenWords } from './voice-words.js';
 
 export const RATE = 16000;
 // Seconds: the sound kept before speech starts, so that the first word is whole; the speech
-// a piece needs, less being a click or a breath; the pause that cuts a piece; the longest.
+// a piece needs, less being a click or a breath; the longest.
 const LEAD = 0.4;
 const SPEECH = 0.25;
-const CUT = 0.8;
 const LONGEST = 30;
 // The quietest level taken for speech, and how far over the room's noise speech is.
 const FLOOR = 0.008;
@@ -26,13 +25,12 @@ export function levelOf(samples) {
   return samples.length === 0 ? 0 : Math.sqrt(sum / samples.length);
 }
 
-// The pieces of what is heard, cut at pauses: `feed(samples, seconds)` takes the next block
+// The pieces of what is heard: `feed(samples, seconds)` takes the next block
 // of sound and gives a finished piece (its blocks) or null; `end()` gives what is under way.
 // The room's own noise is measured while nobody speaks, and speech is what rises well over
 // it.
 export class Pieces {
-  constructor({ cut = CUT } = {}) {
-    this.cut = cut;
+  constructor() {
     this.floor = FLOOR;
     this.lead = [];
     this.piece = null;
@@ -53,7 +51,7 @@ export class Pieces {
         while (this.lead.reduce((sum, each) => sum + each.seconds, 0) > LEAD) this.lead.shift();
         return null;
       }
-      this.piece = { blocks: [...this.lead, block], voiced: seconds, quiet: 0, length: 0 };
+      this.piece = { blocks: [...this.lead, block], voiced: seconds, length: 0 };
       this.piece.length = this.piece.blocks.reduce((sum, each) => sum + each.seconds, 0);
       this.lead = [];
       return null;
@@ -61,13 +59,8 @@ export class Pieces {
     const { piece } = this;
     piece.blocks.push(block);
     piece.length += seconds;
-    if (loud) {
-      piece.voiced += seconds;
-      piece.quiet = 0;
-    } else {
-      piece.quiet += seconds;
-    }
-    return piece.quiet >= this.cut || piece.length >= LONGEST ? this.end() : null;
+    if (loud) piece.voiced += seconds;
+    return piece.length >= LONGEST ? this.end() : null;
   }
 
   end() {
@@ -160,10 +153,8 @@ export class RecordingListener {
     this.available = this.reason === null;
   }
 
-  // With `whole`, what is said is not cut at pauses: it is written down once listening is
-  // finished, in pieces of LONGEST seconds at most.
-  start({ language, onPhrase, onEnd, onLevel = null, onStart = null, onBusy = null, onFailure = null, whole = false }) {
-    const pieces = new Pieces(whole ? { cut: Infinity } : {});
+  start({ language, onPhrase, onEnd, onLevel = null, onStart = null, onBusy = null, onFailure = null }) {
+    const pieces = new Pieces();
     const state = { capture: null, stopped: false, finishing: false, pending: 0, chain: Promise.resolve(), failed: false };
     const busy = () => onBusy?.(pieces.speaking || state.pending > 0);
     const heard = ({ text, error }) => {

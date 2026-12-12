@@ -1,8 +1,8 @@
 """The voice conversation's figure and its notes, run as modules in a browser with stand-ins
 for listening and speaking and a clock the test moves: the figure's phase and its words for
 a screen reader through a turn; asking aloud for a note in English and Polish, recognised
-only as the whole of what was said; a note read as the conversation's speech, paused by the
-person's voice, going on from the piece it stopped in or stopping as they say; and the
+only as the whole of what was said; a note read as the conversation's speech, paused by a
+press, going on from the piece it stopped in or stopping as they say; and the
 answer of a turn under way read after the note."""
 
 from collections.abc import Iterator
@@ -64,10 +64,12 @@ def test_the_figure_shows_each_phase_of_a_turn_and_says_it_in_words(page: Page) 
             views.push([view.name, view.phase, view.state, view.press]);
         };
         see();
+        t.talk.press();
+        see();
         t.listener.partial('Describe');
         see();
         t.listener.phrase('Describe the export');
-        await t.clock.advance(PAUSE);
+        t.talk.press();
         see();
         release();
         await settle();
@@ -87,12 +89,13 @@ def test_the_figure_shows_each_phase_of_a_turn_and_says_it_in_words(page: Page) 
     )
 
     assert result["views"] == [
-        ["Session a", "listening", "Listening", "Pause listening"],
-        ["Session a", "hearing", "Hearing you", "Send now"],
+        ["Session a", "ready", "Ready for your turn", "Start your turn"],
+        ["Session a", "listening", "Listening", "Send your turn"],
+        ["Session a", "hearing", "Hearing you", "Send your turn"],
         ["Session a", "sending", "Sending your turn", None],
-        ["Session a", "thinking", "The agent is working", None],
+        ["Session a", "thinking", "The agent is working", "Start your turn"],
         ["Session a", "speaking", "Speaking the answer", "Stop reading"],
-        ["Session a", "listening", "Listening", "Pause listening"],
+        ["Session a", "ready", "Ready for your turn", "Start your turn"],
         ["Session a", "ready", "Muted", "Talk"],
     ]
     assert result["off"] == ""
@@ -140,7 +143,7 @@ def test_a_note_is_asked_for_only_as_the_whole_of_what_was_said(page: Page) -> N
     assert result["chosen"] == ["n2", None, "n1", "n1", "n1", None, None]
 
 
-def test_a_note_read_in_the_conversation_pauses_for_the_voice_and_goes_on_or_stops(
+def test_a_note_read_in_the_conversation_pauses_and_goes_on_or_stops(
     page: Page,
 ) -> None:
     result = run(
@@ -150,8 +153,11 @@ def test_a_note_read_in_the_conversation_pauses_for_the_voice_and_goes_on_or_sto
         const t = talking();
         t.talk.notes = notes;
         t.talk.start({ id: 'a', name: 'Release notes', state: 'idle' });
+        // The note asked for arrives after the next turn was opened: it is read over it.
+        t.talk.press();
         t.listener.phrase('Read the Release checklist note.');
-        await t.clock.advance(PAUSE);
+        t.talk.press();
+        t.talk.press();
         await settle();
         const view = talkView(t.talk);
         const first = [t.talk.phase, t.speaker.current.text, t.reader.subject, view.status,
@@ -163,29 +169,22 @@ def test_a_note_read_in_the_conversation_pauses_for_the_voice_and_goes_on_or_sto
         t.listener.partial('go');
         const paused = [t.talk.phase, t.speaker.current.stopped, talkView(t.talk).status];
         t.listener.phrase('Go on.');
-        await t.clock.advance(PAUSE);
         const resumed = [t.talk.phase, t.speaker.current.text, t.speaker.utterances.length];
-        t.listener.partial('stop');
+        t.talk.press();
         t.listener.phrase('Stop.');
-        await t.clock.advance(PAUSE);
+        t.talk.press();
         const stopped = [t.talk.phase, t.speaker.utterances.length, t.reader.reading, t.talk.held];
 
-        t.listener.phrase('Przeczytaj notatkę.');
-        await t.clock.advance(PAUSE);
-        await settle();
+        await t.say('Przeczytaj notatkę.');
         const open = [t.reader.subject, t.speaker.current.text];
-        t.listener.partial('What');
-        t.listener.phrase('What is left in the docs?');
-        await t.clock.advance(PAUSE);
-        await settle();
+        await t.say('What is left in the docs?');
         const turn = [t.talk.phase, t.talk.held, t.reader.reading];
         t.taken(1, 'What is left in the docs?');
         t.state('working');
         t.answered(1, 'Two pages.');
         t.state('idle');
         t.speaker.finish();
-        t.listener.phrase('Read the groceries note');
-        await t.clock.advance(PAUSE);
+        await t.say('Read the groceries note');
         await settle();
         return { first, second, echo, paused, resumed, stopped, open, turn, read,
                  sends: t.sends.map((s) => s.text), error: t.talk.error };
@@ -207,14 +206,14 @@ def test_a_note_read_in_the_conversation_pauses_for_the_voice_and_goes_on_or_sto
         "speaking",
         pieces[0],
         {"note": "n1"},
-        "Reading “Release checklist”. Speak to pause it",
+        "Reading “Release checklist”. Press Space to pause it",
         "Reading the note “Release checklist”",
     ]
     assert result["second"] == pieces[1]
     assert result["echo"] == ["speaking", False]
     assert result["paused"] == ["listening", True, "Paused the note. Say “go on” or “stop”"]
     assert result["resumed"] == ["speaking", pieces[1], 3]
-    assert result["stopped"] == ["listening", 3, False, None]
+    assert result["stopped"] == ["ready", 3, False, None]
     assert result["open"] == [{"note": "n2"}, "Two pages are left."]
     assert result["turn"] == ["answering", None, False]
     assert result["read"] == ["n1", "n2"]
@@ -230,12 +229,10 @@ def test_the_answer_of_a_turn_under_way_is_read_after_the_note(page: Page) -> No
         const t = talking();
         t.talk.notes = notes;
         t.talk.start({ id: 'a', name: 'Release notes', state: 'idle' });
-        t.listener.phrase('Co z eksportem?');
-        await t.clock.advance(PAUSE);
+        await t.say('Co z eksportem?');
         t.taken(1, 'Co z eksportem?');
         t.state('working');
-        t.listener.phrase('Read the note');
-        await t.clock.advance(PAUSE);
+        await t.say('Read the note');
         await settle();
         t.answered(1, 'Eksport gotowy.');
         t.state('idle');
@@ -250,5 +247,5 @@ def test_the_answer_of_a_turn_under_way_is_read_after_the_note(page: Page) -> No
 
     assert result["during"] == ["speaking", "Two pages are left."]
     assert result["after"] == ["speaking", "Eksport gotowy."]
-    assert result["end"] == "listening"
+    assert result["end"] == "ready"
     assert result["sends"] == ["Co z eksportem?"]

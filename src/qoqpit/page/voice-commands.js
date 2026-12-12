@@ -1,8 +1,8 @@
-// The spoken commands of the voice conversation, one list for Auto, for a turn of Manual and
-// for a note being read, which knows nothing of the page. Each is recognised only as the
+// The spoken commands of the voice conversation, one list for the person's turn and for a
+// note paused, which knows nothing of the page. Each is recognised only as the
 // whole of a phrase heard, in Polish or in English, whatever its case and punctuation, and
-// is never sent to the agent; inside a longer sentence its words are only words. Over a note
-// the person's voice paused, the wider words of voice-notes.js go on with it or stop it too.
+// is never sent to the agent; inside a longer sentence its words are only words. Over a
+// paused note, the wider words of voice-notes.js go on with it or stop it too.
 
 import { base } from './voice-model.js';
 import { followUp } from './voice-notes.js';
@@ -12,7 +12,7 @@ export const COMMANDS = [
   {
     id: 'send',
     label: 'Send the turn now',
-    description: 'Sends what you said without waiting for the pause.',
+    description: 'Sends what you said, as a press does.',
     words: { pl: ['Koniec przekazu'], en: ['Over'] },
   },
   {
@@ -24,13 +24,13 @@ export const COMMANDS = [
   {
     id: 'stop',
     label: 'Stop',
-    description: 'Stops what is happening: a note or the answer being read, or the agent at work; what you say next is the new message.',
+    description: 'Stops what is happening: a paused note or the agent at work; what you say next is the new message.',
     words: { pl: ['Zatrzymaj', 'Zatrzymaj przetwarzanie'], en: ['Stop', 'Stop processing'] },
   },
   {
     id: 'on',
     label: 'Go on reading',
-    description: 'Reads on the note your voice paused, from where it stopped.',
+    description: 'Reads on the paused note, from where it stopped.',
     words: { pl: ['Dalej'], en: ['Go on'] },
   },
 ];
@@ -38,7 +38,7 @@ export const COMMANDS = [
 const bare = (text) => String(text).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 // The command a phrase is, or null: its words and nothing more. Going on reads only a note
-// the person's voice paused (`held`); without one, its words go to the agent.
+// that is paused (`held`); without one, its words go to the agent.
 export function commandOf(text, held = false) {
   const said = bare(text);
   const found = COMMANDS.find(({ words }) => [...words.pl, ...words.en].some((each) => bare(each) === said))?.id ?? null;

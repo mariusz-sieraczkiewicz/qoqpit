@@ -5,7 +5,7 @@
 // the message field as the quote the next utterance carries. What the person says then goes
 // with it as one message, the quote before their words in the form of quote-draft.js, and
 // the answer is read aloud as in any voice turn. The quote is used once: it goes with the
-// turn, with its remove button, with a Manual turn that ends with nothing heard and with the
+// turn, with its remove button, with a turn that ends with nothing heard and with the
 // conversation, so that silence or ended listening sends nothing. While it waits, the
 // passage stays highlighted (`CSS.highlights`, `qoqpit-talk-about`). The bar and the
 // selection stay until the browser has opened the microphone; when the browser refuses it,

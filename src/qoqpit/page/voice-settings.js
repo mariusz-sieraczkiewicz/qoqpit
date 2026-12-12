@@ -5,8 +5,7 @@
 // voice-engine-settings.js). Each is chosen once for every device; what is this device's
 // alone, the browser's own voices and a service's key, says so beside it. Under one folded
 // More: the voice's switch, its speed, the listening language, chosen from a list whose first
-// entry follows the browser, and the conversation's way of listening, pause, tones and
-// progress. The spoken commands are help in the conversation's own menu (voice-help.js).
+// entry follows the browser, and the conversation's tones and progress. The spoken commands are help in the conversation's own menu (voice-help.js).
 
 import { icon } from './icons.js';
 import { voiceOptions } from './voice-view.js';
@@ -19,8 +18,6 @@ export const VOICE_PAGE = 'voice';
 const LISTENING = 'kernel.voiceListening';
 const MORE = ['kernel.voice', 'kernel.voiceRate'];
 const CONVERSATION = [
-  'kernel.voiceMode',
-  'kernel.voicePause',
   'kernel.voiceTones',
   'kernel.voiceProgress',
   'kernel.voiceProgressEvery',
@@ -96,7 +93,7 @@ export class VoiceSettings {
     const named = this.engines.engine(engine, 'listening');
     const text = engine === BROWSER || !available
       ? listeningNote({ available, reason, maker: this.maker })
-      : named.where ?? `${named.name} hears a recording of each phrase you say, cut at your pauses, and writes it down; the sound goes to the service with this device's key.`;
+      : named.where ?? `${named.name} hears a recording of what you say and writes it down once you finish; the sound goes to the service with this device's key.`;
     return element('p', 'voice-where', text);
   }
 

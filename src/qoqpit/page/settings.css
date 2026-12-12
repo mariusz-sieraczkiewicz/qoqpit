@@ -182,7 +182,7 @@
 
 /* A phone: the window fills the screen and shows the list or one page, with Back. */
 @media (max-width: 600px) {
-  /* A choice of a few, such as Listening's Manual and Auto, as tall as a finger. */
+  /* A choice of a few, as tall as a finger. */
   .set-ctl .segmented button { height: var(--target); min-height: var(--target); }
   /* A small button beside a choice, such as a voice's Try, as tall as the choice. */
   .set-ctl > button.small { min-height: var(--target); }

@@ -154,13 +154,10 @@ def test_space_taps_the_figure_esc_ends_it_and_its_phase_is_said_in_words(
         orb, state = group.locator(".voice-orb"), group.get_by_role("status")
         keys = group.locator(".voice-keys")
         expect(group).to_have_attribute("data-place", "docked")
-        expect(state).to_have_text("Listening")
-        expect(keys).to_have_text("Tap or Space pauses · Esc ends")
+        expect(state).to_have_text("Ready for your turn")
+        expect(keys).to_have_text("Tap or Space starts your turn · Esc ends")
 
         page.locator("#chat .chat-list").focus()
-        page.keyboard.press("Space")
-        expect(orb).to_have_attribute("data-phase", "ready")
-        expect(state).to_have_text("Muted")
         page.keyboard.press("Space")
         expect(state).to_have_text("Listening")
         hear(page, "Describe the export", final=False)
@@ -212,7 +209,7 @@ def test_the_popover_and_the_figure_look_right_in_both_themes_wide_and_narrow(
         choose(page, "Release notes")
         page.get_by_role("button", name="Talk to this session").click()
         popover = page.get_by_role("dialog", name="Talk to Release notes")
-        expect(popover.get_by_role("radiogroup", name="Listening")).to_be_visible()
+        expect(popover.get_by_role("radiogroup", name="Figure")).to_be_visible()
         fits: bool = popover.evaluate(
             "(node) => { const box = node.getBoundingClientRect();"
             " return box.left >= 0 && box.right <= innerWidth && box.top >= 0; }"
@@ -222,6 +219,7 @@ def test_the_popover_and_the_figure_look_right_in_both_themes_wide_and_narrow(
         popover.get_by_role("button", name="Start talking").click()
         group = page.get_by_role("group", name="Voice conversation with Release notes")
         orb = group.locator(".voice-orb")
+        page.keyboard.press("Space")
         hear(page, "Describe the export", final=False)
         expect(orb).to_have_attribute("data-phase", "hearing")
         page.mouse.move(size["width"] / 2, 10)

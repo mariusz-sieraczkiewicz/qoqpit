@@ -3,7 +3,7 @@ harness and stand-ins for the browser's listening, speaking and tones: Talk abou
 the session's conversation and listens at once, with the passage highlighted and standing
 above the message field as the quote of the next utterance, which goes with what is said as
 one message in the quotation form, once, and the answer is read aloud, the conversation's
-figure saying each step; the quote removed before speaking, an empty Manual turn, silence and Esc
+figure saying each step; the quote removed before speaking, an empty turn, silence and Esc
 send nothing; a refused microphone is said in the bar and in the figure with Try again, which
 Esc or its end button puts away; the
 action is shown only where the browser can listen; and each state in the light and the dark
@@ -128,6 +128,7 @@ def test_talk_about_it_listens_and_the_next_utterance_carries_the_quote_once(
     expect(page.locator("#chat .chat-text")).to_have_value("")
 
     hear(page, SAID, final=True)
+    orb(page).get_by_role("button", name="Send your turn").click()
     expect(sent(page)).to_have_count(2)
     expect(sent(page).last.locator(".msg-quote-text")).to_have_text(PASSAGE)
     expect(sent(page).last.locator(".msg-said")).to_have_text(SAID)
@@ -135,7 +136,9 @@ def test_talk_about_it_listens_and_the_next_utterance_carries_the_quote_once(
     until(lambda: page.evaluate("window.__voice.spoken.map((s) => s.text)"), [FOOTER])
     assert page.evaluate(MARKED) == []
 
+    orb(page).get_by_role("button").and_(orb(page).locator(".voice-orb")).click()
     hear(page, "Thanks.", final=True)
+    orb(page).get_by_role("button", name="Send your turn").click()
     expect(sent(page)).to_have_count(3)
     expect(sent(page).last).to_have_text("Thanks.")
     until(
@@ -146,10 +149,9 @@ def test_talk_about_it_listens_and_the_next_utterance_carries_the_quote_once(
     shown.close()
 
 
-def test_a_removed_quote_an_empty_manual_turn_silence_and_esc_send_nothing(
+def test_a_removed_quote_an_empty_turn_silence_and_esc_send_nothing(
     browser: Browser, kernel: Served
 ) -> None:
-    kernel.call("kernel.settings.set", {"key": "kernel.voiceMode", "value": "manual"})
     shown = opened(browser, kernel)
     page = shown.page
 
@@ -171,31 +173,13 @@ def test_a_removed_quote_an_empty_manual_turn_silence_and_esc_send_nothing(
 
     talk_about(page)
     expect(quote(page)).to_be_visible()
-    # Why: in a turn open with nothing said, the pause of Auto must not send anything either.
+    # Why: a turn open with nothing said sends nothing by itself.
     time.sleep(2.5)
     page.keyboard.press("Escape")
     expect(orb(page)).to_be_hidden()
     expect(quote(page)).to_be_hidden()
     expect(sent(page)).to_have_count(2)
     until(lambda: received(kernel), [f"Is the footer there?\n\n{BRIEF}"])
-    shown.close()
-
-
-def test_in_auto_silence_sends_nothing_and_the_quote_waits(
-    browser: Browser, kernel: Served
-) -> None:
-    shown = opened(browser, kernel)
-    page = shown.page
-    talk_about(page)
-    expect(quote(page)).to_be_visible()
-    time.sleep(2.5)
-    expect(sent(page)).to_have_count(1)
-    expect(quote(page)).to_be_visible()
-    # Why: the session's row keeps the focus, and a control keeps its own Esc.
-    page.locator("#chat .chat-list").focus()
-    page.keyboard.press("Escape")
-    expect(quote(page)).to_be_hidden()
-    assert received(kernel) == []
     shown.close()
 
 
@@ -224,6 +208,7 @@ def test_a_refused_microphone_is_said_in_the_bar_and_at_the_conversation_with_tr
     expect(quote(page).locator(".talk-quote-text")).to_have_text(PASSAGE)
     expect(orb(page).locator(".voice-step")).to_have_text("Listening… speak about the quote")
     hear(page, SAID, final=True)
+    orb(page).get_by_role("button", name="Send your turn").click()
     expect(sent(page).last.locator(".msg-quote-text")).to_have_text(PASSAGE)
     until(lambda: received(kernel), [f"> {PASSAGE}\n\n{SAID}\n\n{BRIEF}"])
     shown.close()
@@ -308,6 +293,7 @@ def test_it_looks_right_in_both_themes_wide_and_narrow(
     page.screenshot(path=shots / f"listening-{scheme}-{width}.png")
 
     hear(page, SAID, final=True)
+    orb(page).get_by_role("button", name="Send your turn").click()
     expect(orb(page).locator(".voice-orb")).to_have_attribute("data-phase", "speaking")
     page.screenshot(path=shots / f"sent-{scheme}-{width}.png")
 

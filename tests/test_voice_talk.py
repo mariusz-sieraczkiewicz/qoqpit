@@ -1,5 +1,5 @@
 """The conversation mode's steps, run as modules in a browser with stand-ins for listening
-and speaking and a clock the test moves: hands-free turns, interrupting, what arrives late
+and speaking and a clock the test moves: turns opened and sent by press, what arrives late
 for a session no longer talked to, and changes that come before the kernel's answer."""
 
 from collections.abc import Iterator
@@ -24,7 +24,7 @@ def page(browser: Browser) -> Iterator[Page]:
     assert errors == []
 
 
-def test_three_turns_run_hands_free_with_each_message_sent_once_as_said(page: Page) -> None:
+def test_three_turns_send_each_message_once_as_said(page: Page) -> None:
     result = run(
         page,
         """
@@ -33,11 +33,12 @@ def test_three_turns_run_hands_free_with_each_message_sent_once_as_said(page: Pa
         const steps = [];
         const said = ['Co się zmieniło?', 'A testy przechodzą?', 'Dziękuję, to wszystko.'];
         for (const [n, words] of said.entries()) {
+            t.talk.press();
             t.listener.partial(words.slice(0, 5));
             t.listener.phrase(words);
-            await t.clock.advance(PAUSE - 1);
             const early = t.sends.length;
-            await t.clock.advance(1);
+            t.talk.press();
+            await settle();
             t.taken(n + 1, words);
             t.state('working');
             t.answered(n + 1, `Krótka odpowiedź numer ${n + 1}.`);
@@ -59,74 +60,46 @@ def test_three_turns_run_hands_free_with_each_message_sent_once_as_said(page: Pa
     ]
     assert result["steps"] == [
         [0, "answering", "speaking", "Krótka odpowiedź numer 1."],
-        "listening",
+        "ready",
         [1, "answering", "speaking", "Krótka odpowiedź numer 2."],
-        "listening",
+        "ready",
         [2, "answering", "speaking", "Krótka odpowiedź numer 3."],
-        "listening",
+        "ready",
     ]
-    assert result["listening"] == 1
+    assert result["listening"] == 3
     assert result["line"] == {
         "name": "Session a",
-        "phase": "listening",
-        "status": "Listening…",
+        "phase": "ready",
+        "status": "Ready",
         "said": "",
-        "press": "Pause listening",
+        "press": "Start your turn",
         "muted": False,
-        "state": "Listening",
+        "state": "Ready for your turn",
         "error": None,
-        "keys": "Tap or Space pauses · Esc ends",
+        "keys": "Tap or Space starts your turn · Esc ends",
     }
 
 
-def test_speaking_over_an_answer_stops_it_but_its_own_echo_does_not(page: Page) -> None:
-    result = run(
-        page,
-        """
-        const t = talking({ instruction: '  ' });
-        t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie');
-        await t.clock.advance(PAUSE);
-        t.taken(1, 'Pytanie');
-        t.state('working');
-        t.answered(1, 'The build is green and the tests pass.');
-        t.state('idle');
-        t.listener.partial('the build is');
-        const afterEcho = [t.talk.phase, t.speaker.current.stopped];
-        t.listener.partial('stop');
-        const afterSpeech = [t.talk.phase, t.speaker.current.stopped, t.talk.heard];
-        return { afterEcho, afterSpeech, instruction: t.sends[0].instruction };
-        """,
-    )
-
-    assert result["afterEcho"] == ["speaking", False]
-    assert result["afterSpeech"] == ["listening", True, "stop"]
-    assert result["instruction"] is None
-
-
-def test_a_key_pressed_stops_the_reading_and_listening_goes_on(page: Page) -> None:
+def test_a_key_pressed_stops_the_reading(page: Page) -> None:
     result = run(
         page,
         """
         const t = talking();
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie');
         t.taken(1, 'Pytanie');
         t.answered(1, 'Odpowiedź.');
         await t.clock.advance(QUIET);
         const speaking = t.talk.phase;
         t.talk.hush();
-        return { speaking, after: t.talk.phase, stopped: t.speaker.current.stopped,
-                 listening: !t.listener.current.stopped };
+        return { speaking, after: t.talk.phase, stopped: t.speaker.current.stopped };
         """,
     )
 
     assert result == {
         "speaking": "speaking",
-        "after": "listening",
+        "after": "ready",
         "stopped": True,
-        "listening": True,
     }
 
 
@@ -140,19 +113,18 @@ def test_nothing_heard_or_read_late_reaches_a_session_no_longer_talked_to(page: 
             release = () => resolve({ delivery: 'queued', event: { id: 'sent-1' } });
         }) });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
+        await t.say('Dla sesji a');
         const first = t.listener.current;
-        t.listener.phrase('Dla sesji a');
-        await t.clock.advance(PAUSE);
         t.talk.leave();
         release();
         await settle();
         const afterLeave = t.talk.phase;
         t.listener.phrase('spóźnione słowa', first);
         t.listener.end(null, first);
-        await t.clock.advance(PAUSE * 3);
+        await settle();
         t.talk.start({ id: 'b', name: 'Session b', state: 'idle' });
+        t.talk.press();
         t.listener.phrase('spóźnione znowu', first);
-        await t.clock.advance(PAUSE * 3);
         return { sends: t.sends, afterLeave, stopped: first.stopped, heardInB: t.talk.heard,
                  starts: t.listener.starts.length };
         """,
@@ -171,8 +143,7 @@ def test_a_reading_that_ends_after_leaving_does_not_start_listening(page: Page) 
         """
         const t = talking();
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie');
         t.taken(1, 'Pytanie');
         t.state('working');
         t.answered(1, 'Odpowiedź.');
@@ -180,7 +151,7 @@ def test_a_reading_that_ends_after_leaving_does_not_start_listening(page: Page) 
         const utterance = t.speaker.current;
         t.talk.leave();
         utterance.onEnd();
-        await t.clock.advance(PAUSE);
+        await t.clock.advance(1000);
         const starts = t.listener.starts.length;
         return { phase: t.talk.phase, stopped: utterance.stopped, starts };
         """,
@@ -195,12 +166,15 @@ def test_listening_starts_again_after_silence_and_stops_on_a_failure(page: Page)
         """
         const t = talking();
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
+        t.talk.press();
         t.listener.partial('niedokończone');
         t.listener.end('no-speech');
         await t.clock.advance(1000);
         const restarted = t.listener.starts.length;
-        await t.clock.advance(PAUSE);
+        t.talk.press();
+        await settle();
         const sent = t.sends.map((s) => s.text);
+        t.talk.press();
         t.listener.end('not-allowed');
         await t.clock.advance(1000);
         const starts = t.listener.starts.length;
@@ -213,11 +187,11 @@ def test_listening_starts_again_after_silence_and_stops_on_a_failure(page: Page)
         "sent": ["niedokończone"],
         "phase": "off",
         "error": "The microphone is not allowed for this page.",
-        "starts": 2,
+        "starts": 3,
     }
 
 
-def test_a_refused_message_is_said_and_the_mode_listens_on(page: Page) -> None:
+def test_a_refused_message_is_said_and_the_mode_goes_on(page: Page) -> None:
     result = run(
         page,
         """
@@ -225,9 +199,7 @@ def test_a_refused_message_is_said_and_the_mode_listens_on(page: Page) -> None:
             reason: "the session's agent is not running" });
         const t = talking({ send: async () => { throw refused; } });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Halo');
-        await t.clock.advance(PAUSE);
-        await settle();
+        await t.say('Halo');
         const line = talkView(t.talk);
         t.state('ended');
         return { line, phase: t.talk.phase, error: t.talk.error };
@@ -235,7 +207,7 @@ def test_a_refused_message_is_said_and_the_mode_listens_on(page: Page) -> None:
     )
 
     assert result["line"]["error"] == "Not sent: the session's agent is not running"
-    assert result["line"]["status"] == "Listening…"
+    assert result["line"]["status"] == "Ready"
     assert (result["phase"], result["error"]) == ("off", "The session has ended.")
 
 
@@ -251,8 +223,7 @@ def test_an_answer_that_comes_before_the_kernel_says_what_was_sent_is_read_once(
             release = () => resolve({ delivery: 'delivered', event: { id: 'sent-1' } });
         }) });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie');
         t.taken(1, 'Pytanie');
         t.state('working');
         t.answered(1, 'Odpowiedź przed potwierdzeniem.');
@@ -272,7 +243,7 @@ def test_an_answer_that_comes_before_the_kernel_says_what_was_sent_is_read_once(
     assert result == {
         "before": ["sending", 0],
         "read": ["Odpowiedź przed potwierdzeniem."],
-        "after": "listening",
+        "after": "ready",
         "count": 1,
     }
 
@@ -290,10 +261,8 @@ def test_two_sends_in_flight_each_bind_their_own_message_and_the_newer_answer_is
             releases.push(() => resolve({ delivery: 'queued', event: { id: `sent-${n}` } }));
         }) });
         t.talk.start({ id: 'a', name: 'Session a', state: 'working' });
-        t.listener.phrase('Pierwsze');
-        await t.clock.advance(PAUSE);
-        t.listener.phrase('Drugie');
-        await t.clock.advance(PAUSE);
+        await t.say('Pierwsze');
+        await t.say('Drugie');
         t.taken(1, 'Pierwsze');
         t.answered(1, 'Odpowiedź na pierwsze.');
         releases[1]();
@@ -317,7 +286,7 @@ def test_two_sends_in_flight_each_bind_their_own_message_and_the_newer_answer_is
     assert result["read"] == ["Odpowiedź na drugie."]
     line = result["line"]
     assert (line["phase"], line["said"]) == ("speaking", "“Odpowiedź na drugie.”")
-    assert result["line"]["status"] == "Speaking. Speak or press a key to stop"
+    assert result["line"]["status"] == "Speaking. Press a key to stop"
 
 
 def test_muting_stops_listening_and_drops_what_was_heard_while_the_answer_is_still_read(
@@ -329,17 +298,17 @@ def test_muting_stops_listening_and_drops_what_was_heard_while_the_answer_is_sti
         const t = talking();
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
         const views = [];
-        t.listener.phrase('Pytanie');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie');
         t.taken(1, 'Pytanie');
         t.state('working');
         views.push(talkView(t.talk).phase);
+        t.talk.press();
         const ear = t.listener.current;
         t.listener.partial('niewysłane');
         t.talk.mute();
         t.listener.phrase('po wyciszeniu', ear);
         t.listener.end(null, ear);
-        await t.clock.advance(PAUSE * 3);
+        await t.clock.advance(1000);
         t.answered(1, 'Odpowiedź.');
         t.state('idle');
         views.push(talkView(t.talk).phase);
@@ -367,24 +336,23 @@ def test_muting_stops_listening_and_drops_what_was_heard_while_the_answer_is_sti
     assert result["unmuted"] == ["listening", False, True]
     assert result["sends"] == ["Pytanie"]
     assert result["read"] == ["Odpowiedź."]
-    assert result["starts"] == 2
+    assert result["starts"] == 3
 
 
-def test_a_press_on_the_orb_sends_what_was_heard_at_once_and_stops_a_reading(page: Page) -> None:
+def test_a_press_on_the_orb_sends_what_was_heard_and_stops_a_reading(page: Page) -> None:
     result = run(
         page,
         """
         const t = talking();
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
+        t.talk.press();
         t.listener.phrase('Wyślij od razu');
         const heard = talkView(t.talk);
         t.talk.press();
         await settle();
         const sent = [t.sends.map((s) => s.text), talkView(t.talk).phase];
-        await t.clock.advance(PAUSE * 2);
         t.taken(1, 'Wyślij od razu');
         const waiting = talkView(t.talk).press;
-        t.talk.press();
         t.state('working');
         t.answered(1, 'Gotowe.');
         t.state('idle');
@@ -396,9 +364,9 @@ def test_a_press_on_the_orb_sends_what_was_heard_at_once_and_stops_a_reading(pag
     )
 
     assert result == {
-        "heard": ["“Wyślij od razu”", "Send now", "hearing"],
+        "heard": ["“Wyślij od razu”", "Send your turn", "hearing"],
         "sent": [["Wyślij od razu"], "thinking"],
-        "waiting": None,
+        "waiting": "Start your turn",
         "after": "listening",
         "stopped": True,
         "count": 1,

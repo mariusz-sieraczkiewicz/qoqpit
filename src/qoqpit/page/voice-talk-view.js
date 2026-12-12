@@ -6,15 +6,13 @@ import { commandWords } from './voice-commands.js';
 // What a tap or Space does, as the bubble's line of keys says it.
 const DOES = {
   Talk: 'talks',
-  'Pause listening': 'pauses',
-  'Send now': 'sends',
   'Stop reading': 'stops reading',
   'Start your turn': 'starts your turn',
   'Send your turn': 'sends',
 };
 
 // What the orb shows of the conversation mode: the session's name; the orb's `phase`
-// (ready while muted or between turns of Manual, listening, hearing while words come,
+// (ready while muted or between turns, listening, hearing while words come,
 // sending, thinking while the agent works on the turn, speaking; hearing too while a voice
 // engine writes down what was said); `said`, what was heard or
 // the part being read, quoted; `status`, the step in words, or what was heard and done with
@@ -26,28 +24,24 @@ export function talkView(talk) {
   const { phase, muted } = talk;
   const quote = (text) => (text === '' ? '' : `“${text}”`);
   const heard = talk.heard;
-  const manual = talk.mode === 'manual';
   const note = talk.reading?.title ?? null;
   const queued = talk.last?.delivery === 'queued';
   const notice = talk.notice === null ? null : `Heard “${talk.notice.said}” · ${talk.notice.did}`;
   const listening = talk.held !== null
     ? 'Paused the note. Say “go on” or “stop”'
     : talk.writing ? 'Writing down what you said…' : talk.quote === null ? 'Listening…' : 'Listening… speak about the quote';
-  const send = manual ? 'Send your turn' : heard === '' ? 'Pause listening' : 'Send now';
-  const speaking = note === null
-    ? `Speaking. ${manual ? 'Press' : 'Speak or press'} a key to stop`
-    : `Reading “${note}”. ${manual ? 'Press Space' : 'Speak'} to pause it`;
+  const speaking = note === null ? 'Speaking. Press a key to stop' : `Reading “${note}”. Press Space to pause it`;
   const shown = muted && (phase === 'listening' || phase === 'ready')
     ? { phase: 'ready', status: 'Muted. Press the ball to talk', press: 'Talk' }
     : {
       ready: { phase: 'ready', status: notice ?? 'Ready', press: 'Start your turn' },
-      listening: { phase: heard === '' && !talk.writing ? 'listening' : 'hearing', status: notice ?? listening, said: quote(heard), press: talk.finishing ? null : send },
+      listening: { phase: heard === '' && !talk.writing ? 'listening' : 'hearing', status: notice ?? listening, said: quote(heard), press: talk.finishing ? null : 'Send your turn' },
       sending: { phase: 'sending', status: notice ?? 'Sending…', said: notice === null ? quote(talk.last?.text ?? '') : '' },
       answering: {
         phase: 'thinking',
         status: notice ?? (queued ? 'Queued until the agent is free' : 'Thinking…'),
-        said: heard !== '' ? quote(heard) : talk.progressSaid ?? '',
-        press: manual ? 'Start your turn' : heard === '' ? null : 'Send now',
+        said: talk.progressSaid ?? '',
+        press: 'Start your turn',
       },
       speaking: { phase: 'speaking', status: speaking, said: quote(talk.reader.piece ?? ''), press: 'Stop reading' },
     }[phase] ?? { phase: 'ready', status: '' };
@@ -72,13 +66,11 @@ function keysLine(talk, view) {
   const word = (id) => `“${commandWords(id, language)}”`;
   const does = DOES[view.press] ?? null;
   const parts = [];
-  const hearing = !talk.muted && talk.heard !== '' && (talk.phase === 'listening' || talk.phase === 'answering');
+  const hearing = !talk.muted && talk.heard !== '' && talk.phase === 'listening';
   if (hearing && does !== null) parts.push(`Tap, Space or ${word('send')} ${does}`);
   else if (does !== null) parts.push(`Tap or Space ${does}`);
-  const listens = !talk.muted && (talk.mode === 'auto' || talk.open) && talk.phase !== 'speaking';
-  if (listens && talk.busy && talk.heard === '') parts.push(`say ${word('add')} or ${word('stop')}`);
-  const quiet = listens && talk.mode === 'auto' && talk.quote !== null && talk.heard === '';
-  return [...parts, quiet ? 'silence or Esc sends nothing' : 'Esc ends'].join(' · ');
+  if (talk.open && talk.phase !== 'speaking' && talk.busy && talk.heard === '') parts.push(`say ${word('add')} or ${word('stop')}`);
+  return [...parts, 'Esc ends'].join(' · ');
 }
 
 // What the orb shows once listening for a selected passage was refused (selection-talk.js):

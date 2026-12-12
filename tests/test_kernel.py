@@ -214,8 +214,6 @@ def test_settings_are_part_of_the_api_and_reading_them_writes_nothing(
         ("kernel.voice", True),
         ("kernel.voiceRate", 1.0),
         ("kernel.voiceListening", ""),
-        ("kernel.voiceMode", "auto"),
-        ("kernel.voicePause", 2.0),
         ("kernel.voiceTones", True),
         ("kernel.voiceProgress", True),
         ("kernel.voiceProgressEvery", 45),

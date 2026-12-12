@@ -61,7 +61,6 @@ export class Dictation {
     this.words.textContent = 'Listening…';
     current.handle = this.listener.start({
       language: this.language(),
-      whole: true,
       onPartial: mine((text) => { current.partial = text; fill(); }),
       onPhrase: mine((text) => { current.phrases.push(text); current.partial = ''; fill(); }),
       onLevel: mine((level) => this.drawLevel(level)),

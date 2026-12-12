@@ -20,7 +20,7 @@ const KINDS = {
   listening: {
     key: WRITER,
     label: 'Writes down',
-    about: 'What you dictate and say in the conversation, on every device. A cloud service hears a recording of each phrase, cut at your pauses, and its words arrive a moment after the pause.',
+    about: 'What you dictate and say in the conversation, on every device. A cloud service hears a recording of what you say, and its words arrive a moment after you finish.',
     instead: 'this browser listens',
   },
 };

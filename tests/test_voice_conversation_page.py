@@ -1,8 +1,8 @@
-"""The conversation's ways of listening in the page, against a kernel with the fake harness
-and stand-ins for the browser's listening, speaking and tones: the Voice settings of the
-conversation, folded under More, the help on its spoken commands in its own menu, the popover
-that starts a conversation with the way of listening and the figure's place, both kept for the
-session, Manual turns by Space, Esc, and the command to send in Auto."""
+"""The conversation in the page, against a kernel with the fake harness and stand-ins for
+the browser's listening, speaking and tones: the Voice settings of the conversation, folded
+under More, the help on its spoken commands in its own menu, the popover that starts a
+conversation with the figure's place, kept for the session, turns by Space, Esc, and the
+command to send."""
 
 import time
 from collections.abc import Iterator
@@ -32,7 +32,7 @@ def listening(page: Page) -> int:
     return int(page.evaluate("window.__voice.listening().length"))
 
 
-def test_the_voice_settings_hold_two_engines_and_fold_the_way_of_listening_under_more(
+def test_the_voice_settings_hold_two_engines_and_fold_the_rest_under_more(
     browser: Browser, kernel: Served
 ) -> None:
     opened = open_page(browser, kernel)
@@ -51,24 +51,15 @@ def test_the_voice_settings_hold_two_engines_and_fold_the_way_of_listening_under
             "Voice",
             "Speed",
             "Listening language",
-            "Listening",
-            "Pause before sending",
             "Turn tones",
             "Speak progress",
             "Progress every",
         ]
     )
-    modes = page.get_by_role("radiogroup", name="Listening")
-    expect(modes.get_by_role("radio", name="Auto")).to_have_attribute("aria-checked", "true")
-    pause = page.get_by_label("Pause before sending")
-    expect(pause.locator("option:checked")).to_have_text("2 seconds")
     expect(page.get_by_role("switch", name="Turn tones")).to_be_checked()
     expect(page.get_by_role("switch", name="Speak progress")).to_be_checked()
     expect(page.get_by_label("Progress every").locator("option:checked")).to_have_text("45 seconds")
 
-    modes.get_by_role("radio", name="Manual").click()
-    expect(page.locator("#settings-saved")).to_have_text("Saved")
-    pause.select_option(label="3 seconds")
     page.get_by_role("switch", name="Turn tones").uncheck()
     expect(page.get_by_role("switch", name="Turn tones")).not_to_be_checked()
     page.get_by_role("switch", name="Speak progress").uncheck()
@@ -77,23 +68,18 @@ def test_the_voice_settings_hold_two_engines_and_fold_the_way_of_listening_under
     expect(page.locator("body")).to_have_attribute("data-connection", "connected")
     voice_page(page)
     more(page)
-    expect(modes.get_by_role("radio", name="Manual")).to_have_attribute("aria-checked", "true")
-    expect(page.get_by_label("Pause before sending").locator("option:checked")).to_have_text(
-        "3 seconds"
-    )
     expect(page.get_by_role("switch", name="Turn tones")).not_to_be_checked()
     expect(page.get_by_role("switch", name="Speak progress")).not_to_be_checked()
     expect(page.get_by_label("Progress every").locator("option:checked")).to_have_text("1 minute")
     opened.close()
 
     settings = {s["key"]: s["value"] for s in kernel.call("kernel.settings.list")["settings"]}
-    assert (settings["kernel.voiceMode"], settings["kernel.voicePause"]) == ("manual", 3.0)
     assert settings["kernel.voiceTones"] is False
     assert settings["kernel.voiceProgress"] is False
     assert settings["kernel.voiceProgressEvery"] == 60
 
 
-def test_a_manual_conversation_chosen_at_its_start_takes_turns_by_space_and_ends_with_esc(
+def test_a_conversation_takes_turns_by_space_and_ends_with_esc(
     browser: Browser, kernel: Served
 ) -> None:
     id = create(kernel, "Release notes")
@@ -103,15 +89,9 @@ def test_a_manual_conversation_chosen_at_its_start_takes_turns_by_space_and_ends
 
     page.get_by_role("button", name="Talk to this session").click()
     start = page.get_by_role("dialog", name="Talk to Release notes")
-    modes = start.get_by_role("radiogroup", name="Listening")
     places = start.get_by_role("radiogroup", name="Figure")
-    expect(modes.get_by_role("radio", name="Auto")).to_have_attribute("aria-checked", "true")
     expect(places.get_by_role("radio", name="Docked")).to_have_attribute("aria-checked", "true")
-    expect(start.locator(".voice-start-modes + .voice-start-note")).to_have_text(
-        "Manual listens after a tap or Space. Auto listens by itself and sends after a"
-        " 2-second pause."
-    )
-    modes.get_by_role("radio", name="Manual").click()
+    expect(start.get_by_role("radiogroup")).to_have_count(1)
     start.get_by_role("button", name="Start talking").click()
     expect(start).to_be_hidden()
     assert page.evaluate("document.activeElement.closest('[role=dialog]') === null")
@@ -143,10 +123,6 @@ def test_a_manual_conversation_chosen_at_its_start_takes_turns_by_space_and_ends
     page.keyboard.press("Escape")
     expect(line).to_be_hidden()
 
-    voice_page(page)
-    more(page)
-    auto = page.get_by_role("radiogroup", name="Listening").get_by_role("radio", name="Auto")
-    expect(auto).to_have_attribute("aria-checked", "true")
     opened.close()
 
     assert kernel.harness.session(id).received == [f"Opisz eksport dla strony wydania.\n\n{BRIEF}"]
@@ -154,7 +130,7 @@ def test_a_manual_conversation_chosen_at_its_start_takes_turns_by_space_and_ends
     assert tones == [660, 880, 587, 440, 740]
 
 
-def test_the_popover_keeps_both_choices_for_the_session_and_another_starts_as_set(
+def test_the_popover_keeps_the_place_for_the_session_and_another_starts_docked(
     browser: Browser, kernel: Served
 ) -> None:
     create(kernel, "Release notes")
@@ -164,9 +140,7 @@ def test_the_popover_keeps_both_choices_for_the_session_and_another_starts_as_se
     choose(page, "Release notes")
     page.get_by_role("button", name="Talk to this session").click()
     start = page.get_by_role("dialog", name="Talk to Release notes")
-    modes = start.get_by_role("radiogroup", name="Listening")
     places = start.get_by_role("radiogroup", name="Figure")
-    modes.get_by_role("radio", name="Manual").click()
     places.get_by_role("radio", name="Floating").click()
     start.get_by_role("button", name="Start talking").click()
     line = page.locator(".voice")
@@ -179,7 +153,6 @@ def test_the_popover_keeps_both_choices_for_the_session_and_another_starts_as_se
     expect(page.locator("body")).to_have_attribute("data-connection", "connected")
     choose(page, "Release notes")
     page.get_by_role("button", name="Talk to this session").click()
-    expect(modes.get_by_role("radio", name="Manual")).to_have_attribute("aria-checked", "true")
     expect(places.get_by_role("radio", name="Floating")).to_have_attribute("aria-checked", "true")
     start.get_by_role("button", name="Cancel").click()
     page.keyboard.press("Alt+KeyR")
@@ -189,19 +162,15 @@ def test_the_popover_keeps_both_choices_for_the_session_and_another_starts_as_se
     page.get_by_role("button", name="Talk to this session").click()
     other = page.get_by_role("dialog", name="Talk to Docs refresh")
     expect(
-        other.get_by_role("radiogroup", name="Listening").get_by_role("radio", name="Auto")
-    ).to_have_attribute("aria-checked", "true")
-    expect(
         other.get_by_role("radiogroup", name="Figure").get_by_role("radio", name="Docked")
     ).to_have_attribute("aria-checked", "true")
     opened.close()
 
 
-def test_in_auto_the_command_to_send_sends_at_once_and_is_never_sent_itself(
+def test_the_command_to_send_sends_at_once_and_is_never_sent_itself(
     browser: Browser, kernel: Served
 ) -> None:
     id = create(kernel, "Release notes")
-    kernel.call("kernel.settings.set", {"key": "kernel.voicePause", "value": 5.0})
     kernel.call("kernel.settings.set", {"key": "kernel.voiceTones", "value": False})
     opened = open_page(browser, kernel)
     page = opened.page
@@ -209,14 +178,16 @@ def test_in_auto_the_command_to_send_sends_at_once_and_is_never_sent_itself(
 
     page.keyboard.press("Alt+KeyR")
     line = page.locator(".voice")
-    expect(line.locator(".voice-keys")).to_have_text("Tap or Space pauses · Esc ends")
+    expect(line.locator(".voice-keys")).to_have_text("Tap or Space starts your turn · Esc ends")
+    page.locator(".chat-list").focus()
+    page.keyboard.press("Space")
     hear(page, "Describe the export for the release page.", final=True)
     expect(line.locator(".voice-keys")).to_have_text("Tap, Space or “Over” sends · Esc ends")
     hear(page, "Over", final=True)
     expect(page.locator(".msg.person .msg-body")).to_have_text(
         ["Describe the export for the release page."]
     )
-    expect(line.locator(".voice-step")).to_have_text("Listening…")
+    expect(line.locator(".voice-step")).to_have_text("Ready")
     spoken = page.evaluate("window.__voice.spoken.length")
     # Why: the session's row keeps the focus, and a control keeps its own Esc.
     page.locator(".chat-list").focus()
@@ -242,7 +213,7 @@ def test_the_spoken_commands_are_help_in_the_conversation_s_own_menu_in_polish_a
     page.get_by_role("button", name="Talk to this session").click()
     page.get_by_role("button", name="Start talking").click()
     line = page.locator(".voice")
-    expect(line.locator(".voice-step")).to_have_text("Listening…")
+    expect(line.locator(".voice-step")).to_have_text("Ready")
 
     line.get_by_role("button", name="Conversation menu").click()
     page.get_by_role("menuitem", name="Commands").click()
@@ -271,7 +242,7 @@ def test_the_spoken_commands_are_help_in_the_conversation_s_own_menu_in_polish_a
     shoot_themes(page, "commands", "#voice-commands")
     guide.get_by_role("button", name="Close").first.click()
     expect(guide).to_be_hidden()
-    expect(line.locator(".voice-step")).to_have_text("Listening…")
+    expect(line.locator(".voice-step")).to_have_text("Ready")
     opened.close()
 
     assert languages == ["pl", "en", "pl", "en", "pl", "pl", "en", "en", "pl", "en"]

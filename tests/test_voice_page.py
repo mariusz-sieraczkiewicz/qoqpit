@@ -1,6 +1,6 @@
 """Voice in the page against a kernel with the fake harness, with stand-ins for the browser's
 listening and speaking: dictation in Polish and English, reading an answer aloud by the
-voice of its language and stopping on a key, three hands-free turns of the conversation
+voice of its language and stopping on a key, three turns of the conversation
 mode, and a browser without listening."""
 
 import time
@@ -189,7 +189,7 @@ def test_an_answer_is_read_by_the_voice_of_its_language_and_stops_on_a_key(
     opened.close()
 
 
-def test_three_turns_of_the_conversation_run_hands_free_and_stop_with_the_session(
+def test_three_turns_of_the_conversation_go_by_press_and_stop_with_the_session(
     browser: Browser, tmp_path: Path
 ) -> None:
     answers = iter(
@@ -221,13 +221,15 @@ def test_three_turns_of_the_conversation_run_hands_free_and_stop_with_the_sessio
         expect(line.locator(".voice-session")).to_have_text("Talking")
         said = ["Co się zmieniło?", "Czy testy przechodzą?", "Dziękuję."]
         for turn, words in enumerate(said, 1):
-            expect(line.locator(".voice-step")).to_have_text("Listening…")
+            expect(line.locator(".voice-step")).to_have_text("Ready")
+            page.keyboard.press("Space")
             hear(page, words, final=True)
+            page.keyboard.press("Space")
             expect(page.locator(".msg.person .msg-body")).to_have_count(turn)
             expect(page.locator(".msg.agent .msg-body")).to_have_count(turn)
             expect(line.locator(".voice-session")).to_have_text("Talking")
             page.wait_for_function("(n) => window.__voice.spoken.length === n", arg=turn)
-        expect(line.locator(".voice-step")).to_have_text("Listening…")
+        expect(line.locator(".voice-step")).to_have_text("Ready")
         spoken = page.evaluate("window.__voice.spoken.map((s) => [s.text, s.lang, s.voice])")
         shown = page.locator(".msg.person .msg-body").all_text_contents()
 
@@ -251,7 +253,7 @@ def test_three_turns_of_the_conversation_run_hands_free_and_stop_with_the_sessio
     assert elsewhere == []
 
 
-def test_stopping_hands_free_resets_the_talk_button_and_allows_restart(
+def test_stopping_the_conversation_resets_the_talk_button_and_allows_restart(
     browser: Browser, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr("qoqpit.kernel.core.BUILT_IN", tmp_path / "no-built-ins")
@@ -271,7 +273,7 @@ def test_stopping_hands_free_resets_the_talk_button_and_allows_restart(
             expect(talk).not_to_have_css("background-color", idle_background)
             expect(talk).to_have_accessible_name("Stop talking")
             expect(talk).to_have_attribute("aria-pressed", "true")
-            assert page.evaluate("window.__voice.listening().length") == 1
+            assert page.evaluate("window.__voice.listening().length") == 0
 
         def expect_stopped() -> None:
             expect(talk).to_have_accessible_name("Talk to this session")
@@ -283,9 +285,11 @@ def test_stopping_hands_free_resets_the_talk_button_and_allows_restart(
 
         page.get_by_role("button", name="Talk to this session").click()
         page.get_by_role("button", name="Start talking").click()
+        line.locator(".voice-orb").press("Space")
         hear(page, "Are you ready?", final=True)
+        line.locator(".voice-orb").press("Space")
         expect(page.locator(".msg.agent .msg-body")).to_have_text("Yes.")
-        expect(line.locator(".voice-step")).to_have_text("Listening…")
+        expect(line.locator(".voice-step")).to_have_text("Ready")
         expect_talking()
         line.get_by_role("button", name="End the conversation").click()
         expect_stopped()
@@ -331,6 +335,7 @@ def test_the_conversation_floats_as_the_cockpits_orb_at_the_bottom_right_of_the_
         expect(group.locator(".voice-session")).to_have_text("Fix login redirect")
         expect(group.get_by_role("button", name="Mute")).to_be_visible()
         expect(group.get_by_role("button", name="End the conversation")).to_be_visible()
+        page.keyboard.press("Space")
         expect(orb).to_have_attribute("data-phase", "listening")
         expect(group.locator(".voice-step")).to_have_text("Listening…")
         box, card = group.bounding_box(), foot.bounding_box()
@@ -390,6 +395,7 @@ def test_on_a_telephone_the_conversation_takes_the_screen_with_mute_and_end_at_t
     orb = group.locator(".voice-orb")
     expect(orb).to_be_focused()
     expect(group.locator(".voice-name")).to_have_text("Voice · Fix login redirect")
+    orb.press("Space")
     hear(page, "and then open a pull request", final=False)
     expect(group.locator(".voice-heard")).to_have_text("“and then open a pull request”")
     expect(group.locator(".voice-step")).to_have_text("Listening…")

@@ -1,7 +1,7 @@
 // A turn of the conversation mode, which knows nothing of the page: what the person said
 // sent to the session, with the quote of a passage they chose to talk about, the changes of
 // its conversation and the session's state followed until the answer is there, and the
-// answer read; and reading a note the person asks for, paused by their voice and going on or
+// answer read; and reading a note the person asks for, paused by a press and going on or
 // stopping as they say (voice-notes.js). Talk (voice-talk.js) carries these steps, with its
 // phase and its tones, its listening and its reader.
 
@@ -15,20 +15,17 @@ import {
 } from './voice-progress.js';
 import { chooseNote, followUp, noteAsked } from './voice-notes.js';
 
-// The steps of a turn, which Talk extends with listening, muting and the orb's press.
+// The steps of a turn, which Talk extends with listening, muting and the press.
 export class Turns {
   // The person ended their turn: what they said goes to the session, exactly as heard, as
   // the comment of the turn's quote when it has one, with the instruction for a brief answer
   // after it for the agent alone. Its turn starts at once, so that the conversation's changes
   // that come before the kernel's answer are kept for it; a newer turn takes its place, and
   // its answer is the one read.
-  async paused() {
+  async sendTurn() {
     const said = this.heard;
-    this.cancel(this.pauseTimer);
     this.phrases = [];
     this.partial = '';
-    this.pauseTimer = null;
-    this.pause = null;
     if (said === '') return;
     if (this.answeredNote(said)) return;
     const note = this.askedNote(said);
@@ -145,7 +142,7 @@ export class Turns {
     this.tell();
   }
 
-  // What the person said over a note their voice paused: go on reads it on from the piece
+  // What the person said over a paused note: go on reads it on from the piece
   // it stopped in, stop ends it; anything else ends it too and is a turn of its own.
   answeredNote(text) {
     const { held } = this;
@@ -207,7 +204,7 @@ export class Turns {
     this.tell();
   }
 
-  // The person spoke over a note, or pressed for a turn of Manual: its reading stops at the
+  // The person pressed for a turn, or spoke, over a note: its reading stops at the
   // piece being read, kept to go on from, and what they say is listened to.
   hold() {
     this.held = { note: this.reading, at: this.reader.at };

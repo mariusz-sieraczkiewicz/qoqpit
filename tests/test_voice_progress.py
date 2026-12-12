@@ -36,8 +36,7 @@ def test_the_first_step_is_acknowledged_then_new_words_and_at_most_every_second_
         const t = talking({ progressEvery: 1 });
         const texts = () => t.speaker.utterances.map((u) => u.text);
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Sprawdź wydruk.');
-        await t.clock.advance(PAUSE);
+        await t.say('Sprawdź wydruk.');
         t.taken(1, 'Sprawdź wydruk.');
         t.state('working');
         t.tool(1);
@@ -76,8 +75,7 @@ def test_a_line_the_agent_wrote_again_is_not_repeated_and_still_comes_at_the_sec
         const t = talking({ progressEvery: 1 });
         const texts = () => t.speaker.utterances.map((u) => u.text);
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Sprawdź wydruk.');
-        await t.clock.advance(PAUSE);
+        await t.say('Sprawdź wydruk.');
         t.taken(1, 'Sprawdź wydruk.');
         t.state('working');
         t.tool(1);
@@ -110,8 +108,7 @@ def test_a_compaction_is_said_when_it_starts_and_once(page: Page) -> None:
         const t = talking({ progressEvery: 1 });
         const texts = () => t.speaker.utterances.map((u) => u.text);
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Sprawdź wydruk.');
-        await t.clock.advance(PAUSE);
+        await t.say('Sprawdź wydruk.');
         t.taken(1, 'Sprawdź wydruk.');
         t.state('working');
         t.tool(1);
@@ -142,8 +139,7 @@ def test_the_persons_voice_stops_the_line_and_the_microphones_echo_is_never_thei
         """
         const t = talking({ progressEvery: 1 });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Sprawdź wydruk.');
-        await t.clock.advance(PAUSE);
+        await t.say('Sprawdź wydruk.');
         t.taken(1, 'Sprawdź wydruk.');
         t.state('working');
         t.tool(1);
@@ -152,12 +148,14 @@ def test_the_persons_voice_stops_the_line_and_the_microphones_echo_is_never_thei
         t.tool(2);
         await t.clock.advance(1000);
         const line = t.speaker.current.text;
+        t.talk.press();
         t.listener.partial('Sprawdzam');
         const echo = [t.talk.heard, t.speaker.current.stopped];
         t.listener.partial('Poczekaj, dodaj test.');
         const stopped = t.speaker.current.stopped;
         t.listener.phrase('Poczekaj, dodaj test.');
-        await t.clock.advance(PAUSE);
+        t.talk.press();
+        await settle();
         return { line, echo, stopped, sends: t.sends.map((s) => s.text),
                  phase: t.talk.phase };
         """,
@@ -176,8 +174,7 @@ def test_a_late_echo_of_a_line_is_dropped_too(page: Page) -> None:
         """
         const t = talking({ progressEvery: 1 });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Sprawdź wydruk.');
-        await t.clock.advance(PAUSE);
+        await t.say('Sprawdź wydruk.');
         t.taken(1, 'Sprawdź wydruk.');
         t.state('working');
         t.tool(1);
@@ -186,12 +183,11 @@ def test_a_late_echo_of_a_line_is_dropped_too(page: Page) -> None:
         t.tool(2);
         await t.clock.advance(1000);
         t.speaker.finish();
-        t.listener.phrase('Sprawdzam tabelę.');
-        await t.clock.advance(PAUSE);
+        await t.say('Sprawdzam tabelę.');
         const early = t.sends.length;
-        await t.clock.advance(2000);
-        t.listener.phrase('Dodaj jeszcze jeden test.');
-        await t.clock.advance(PAUSE);
+        await t.clock.advance(4000);
+        t.speaker.finish();
+        await t.say('Dodaj jeszcze jeden test.');
         return { early, sends: t.sends.map((s) => s.text) };
         """,
     )
@@ -206,8 +202,7 @@ def test_the_setting_turns_progress_off_and_the_answer_is_read_either_way(page: 
         """
         const t = talking({ progress: false });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Sprawdź wydruk.');
-        await t.clock.advance(PAUSE);
+        await t.say('Sprawdź wydruk.');
         t.taken(1, 'Sprawdź wydruk.');
         t.state('working');
         t.tool(1);
@@ -254,8 +249,7 @@ def test_an_early_tool_before_the_send_resolves_is_acknowledged_after_the_phase_
         """
         const t = talking({ progressEvery: 1 });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie.');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie.');
         t.taken(1, 'Pytanie.');
         t.state('working');
         t.tool(1);
@@ -276,8 +270,7 @@ def test_waiting_before_an_answer_then_working_goes_on_with_progress(page: Page)
         const t = talking({ progressEvery: 1 });
         const texts = () => t.speaker.utterances.map((u) => u.text);
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie.');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie.');
         t.taken(1, 'Pytanie.');
         t.state('working');
         t.tool(1);
@@ -305,8 +298,7 @@ def test_an_answer_said_whole_as_progress_ends_the_turn_without_being_read_again
         const t = talking({ progressEvery: 1 });
         const texts = () => t.speaker.utterances.map((u) => u.text);
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie.');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie.');
         t.taken(1, 'Pytanie.');
         t.state('working');
         t.tool(1);
@@ -323,7 +315,7 @@ def test_an_answer_said_whole_as_progress_ends_the_turn_without_being_read_again
     )
 
     assert result["texts"] == ["Dobrze, już sprawdzam.", "Sprawdzam wydrukowaną tabelę."]
-    assert result["phase"] == "listening"
+    assert result["phase"] == "ready"
     assert result["pending"] is None
 
 
@@ -334,8 +326,7 @@ def test_an_answer_the_agent_wrote_before_it_waits_is_read(page: Page) -> None:
         const t = talking({ progressEvery: 1 });
         const texts = () => t.speaker.utterances.map((u) => u.text);
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie.');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie.');
         t.taken(1, 'Pytanie.');
         t.state('working');
         t.tool(1);
@@ -356,8 +347,7 @@ def test_an_answer_during_a_progress_line_does_not_repeat(page: Page) -> None:
         """
         const t = talking({ progressEvery: 1 });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie.');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie.');
         t.taken(1, 'Pytanie.');
         t.state('working');
         t.tool(1);
@@ -385,8 +375,7 @@ def test_a_text_only_turn_is_acknowledged_when_the_agent_writes_again(page: Page
         const t = talking({ progressEvery: 1 });
         const texts = () => t.speaker.utterances.map((u) => u.text);
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie.');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie.');
         t.taken(1, 'Pytanie.');
         t.state('working');
         t.answered(1, 'Już sprawdzam i zaraz odpowiem.');
@@ -407,8 +396,7 @@ def test_progress_in_english(page: Page) -> None:
         """
         const t = talking({ progressEvery: 1, language: 'en-US' });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('What changed?');
-        await t.clock.advance(PAUSE);
+        await t.say('What changed?');
         t.taken(1, 'What changed?');
         t.state('working');
         t.tool(1);
@@ -433,8 +421,7 @@ def test_turning_progress_off_during_a_turn_stops_it(page: Page) -> None:
         """
         const t = talking({ progressEvery: 1 });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie.');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie.');
         t.taken(1, 'Pytanie.');
         t.state('working');
         t.tool(1);
@@ -459,8 +446,7 @@ def test_no_pending_timer_after_leave(page: Page) -> None:
         """
         const t = talking({ progressEvery: 1 });
         t.talk.start({ id: 'a', name: 'Session a', state: 'idle' });
-        t.listener.phrase('Pytanie.');
-        await t.clock.advance(PAUSE);
+        await t.say('Pytanie.');
         t.taken(1, 'Pytanie.');
         t.state('working');
         t.tool(1);
