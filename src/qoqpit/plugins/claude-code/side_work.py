@@ -3,8 +3,10 @@
 A compaction begins with the `PreCompact` hook, which says whether Claude Code began it by
 itself (`auto`) or on request (`manual`), and ends with the transcript's `compact_boundary`,
 whose `compactMetadata` names the tokens before and after it and how long it took. Claude Code
-may make the summary ahead and write that boundary only at the next prompt: it is no longer
-under way once the `SessionStart` hook says the summary is made (`compact`). One that a stop,
+may make the summary ahead, in the background while it goes on working, and write that
+boundary only at the next prompt: such a compaction is not shown under way once the agent
+writes again after its start, nor once the `SessionStart` hook says the summary is made
+(`compact`). One that a stop,
 the next prompt or the program's end cuts short before its boundary is forgotten. Its id
 comes from its start, so that it reads the same when the session is opened again.
 
@@ -38,6 +40,8 @@ NOTIFICATION = re.compile(r"<task-notification>(.*?)</task-notification>", re.DO
 TASK_ID = re.compile(r"<task-id>\s*([^<\s]+)\s*</task-id>")
 STARTED = re.compile(r"(?:with ID|agentId):\s*([\w-]+)")
 INTERRUPTED = "[Request interrupted by user"
+AHEAD = timedelta(seconds=2)
+"""How long after a compaction's start the agent's own words show it is made in the background."""
 EARLIEST = datetime.min.replace(tzinfo=UTC)
 
 
@@ -98,6 +102,7 @@ class SideWorkReader:
         if kind == "system" and entry.get("subtype") == "compact_boundary":
             self.boundary(entry, at)
         elif kind == "assistant":
+            self.ahead(at)
             self.calling(content, at)
         elif kind == "user":
             self.returned(entry, content, at)
@@ -121,6 +126,11 @@ class SideWorkReader:
         trigger = TRIGGERS.get(facts.get("trigger"))
         before, after = number(facts.get("preTokens")), number(facts.get("postTokens"))
         self.done[key] = Compaction(id, trigger, began, at, before, after, length)
+
+    def ahead(self, at: datetime) -> None:
+        """The agent wrote at `at`: a compaction that began before it goes on in the background."""
+        if any(start + AHEAD < at for start in self.starts if start not in self.done):
+            self.cut = max(self.cut, at)
 
     def calling(self, content: object, at: datetime) -> None:
         for block in content if isinstance(content, list) else []:
