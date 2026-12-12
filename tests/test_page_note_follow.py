@@ -118,8 +118,13 @@ def test_a_voice_conversation_reads_the_note_asked_for_pausing_for_the_voice(
     page.get_by_role("button", name="Talk to this session").click()
     group = page.get_by_role("group", name="Voice conversation with Release notes")
     hear = "([text, final]) => window.__voice.hear(text, final)"
+    orb = group.locator(".voice-orb")
 
+    orb.click(force=True)
     page.evaluate(hear, ["Read the Release checklist note.", True])
+    orb.click(force=True)
+    # Why: the next turn is open while the note is read, so the person's words pause it.
+    orb.click(force=True)
     expect(group.get_by_role("status")).to_have_text(f"Reading the note “{TITLE}”")
     assert said(page) == f"{TITLE}."
     expect(strip(page)).to_be_visible()
@@ -137,9 +142,10 @@ def test_a_voice_conversation_reads_the_note_asked_for_pausing_for_the_voice(
     assert said(page) == FIRST
     until(lambda: lit(page), FIRST.removesuffix("."))
 
-    page.evaluate(hear, ["Stop", False])
+    orb.click(force=True)
     page.evaluate(hear, ["Stop", True])
-    expect(group.locator(".voice-orb")).to_have_attribute("data-phase", "listening")
+    orb.click(force=True)
+    expect(group.locator(".voice-orb")).to_have_attribute("data-phase", "ready")
     expect(strip(page)).to_be_hidden()
     assert lit(page) is None
     assert page.evaluate("window.__voice.spoken.length") == count + 1

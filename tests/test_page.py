@@ -304,6 +304,7 @@ PAGE_FILES = (
     "voice-picks.js",
     "voice-read-new.js",
     "voice-help.js",
+    "voice-dictation-mode.js",
     "page-commands.js",
     "notices.js",
     "notice-rules.js",
