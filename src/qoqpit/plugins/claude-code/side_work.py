@@ -2,8 +2,10 @@
 
 A compaction begins with the `PreCompact` hook, which says whether Claude Code began it by
 itself (`auto`) or on request (`manual`), and ends with the transcript's `compact_boundary`,
-whose `compactMetadata` names the tokens before and after it and how long it took. One that a
-stop, the next prompt or the program's end cuts short before its boundary is forgotten. Its id
+whose `compactMetadata` names the tokens before and after it and how long it took. Claude Code
+may make the summary ahead and write that boundary only at the next prompt: it is no longer
+under way once the `SessionStart` hook says the summary is made (`compact`). One that a stop,
+the next prompt or the program's end cuts short before its boundary is forgotten. Its id
 comes from its start, so that it reads the same when the session is opened again.
 
 A Bash or Agent call with `run_in_background` returns at once, with the id of what it started
@@ -30,6 +32,8 @@ STOPPING = {"KillShell": "shell_id", "KillBash": "shell_id", "TaskStop": "task_i
 TRIGGERS: dict[object, Trigger] = {"auto": "auto", "manual": "manual"}
 CUT_SHORT = frozenset({"Stop", "StopFailure", "UserPromptSubmit", "SessionEnd"})
 STARTS = frozenset({"startup", "resume"})
+MADE = "compact"
+"""Why the program starts again once a compaction's summary is made."""
 NOTIFICATION = re.compile(r"<task-notification>(.*?)</task-notification>", re.DOTALL)
 TASK_ID = re.compile(r"<task-id>\s*([^<\s]+)\s*</task-id>")
 STARTED = re.compile(r"(?:with ID|agentId):\s*([\w-]+)")
@@ -79,7 +83,7 @@ class SideWorkReader:
         event = line.get("event")
         if event == "PreCompact":
             self.starts[at] = TRIGGERS.get(line.get("trigger"))
-        elif event in CUT_SHORT:
+        elif event in CUT_SHORT or (event == "SessionStart" and line.get("source") == MADE):
             self.cut = max(self.cut, at)
         elif event == "SessionStart" and line.get("source") in STARTS:
             self.since = max(self.since, at)
