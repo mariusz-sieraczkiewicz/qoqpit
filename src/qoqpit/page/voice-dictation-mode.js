@@ -1,5 +1,6 @@
 // What stopping a dictation does, chosen in the menu that holding the microphone (or a right
-// press on it) opens over it, three icons whose tooltips say each: the words wait in the field for the person to send, they are
+// press on it) opens over it, three rows of an icon and a short name, one above another,
+// whose tooltips say more: the words wait in the field for the person to send, they are
 // sent by themselves, or they are sent and the answer is read aloud. The chosen one shows as
 // a small icon in the microphone's corner. Kept in this browser (`qoqpit.dictationMode`).
 
@@ -9,9 +10,9 @@ import { Menu } from './menu.js';
 const KEPT = 'qoqpit.dictationMode';
 const HOLD = 500;
 export const MODES = [
-  ['keep', 'pen', 'Write it down, I send it'],
-  ['send', 'send', 'Send when I stop'],
-  ['read', 'speak', 'Send and read the answer aloud'],
+  ['keep', 'pen', 'Write only', 'The words wait in the field for you to send'],
+  ['send', 'send', 'Send', 'Stopping sends the words'],
+  ['read', 'speak', 'Send and read', 'Stopping sends the words, and the answer is read aloud'],
 ];
 
 export function dictationMode(storage) {
@@ -68,19 +69,20 @@ export function dictationModeMenu(mic, storage) {
   }, true);
 }
 
-// The three ways as icons in a row, the chosen one marked.
+// The three ways, one above another, the chosen one marked.
 function choices(chosen, choose) {
   const row = document.createElement('div');
   row.className = 'dictation-choices';
-  row.append(...MODES.map(([id, name, words]) => {
+  row.append(...MODES.map(([id, name, short, words]) => {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = 'menu-row';
     button.title = words;
     button.setAttribute('role', 'menuitemradio');
     button.setAttribute('aria-checked', String(id === chosen));
-    button.setAttribute('aria-label', words);
-    button.append(icon(name));
+    const text = document.createElement('span');
+    text.textContent = short;
+    button.append(icon(name), text);
     button.addEventListener('click', () => choose(id));
     return button;
   }));

@@ -130,7 +130,7 @@ def test_dictation_fills_the_box_in_polish_and_english_and_sends_only_when_asked
     mic.click(delay=700)
     expect(mic).to_have_attribute("aria-pressed", "false")
     expect(mic).to_have_attribute("data-dictation", "keep")
-    page.get_by_role("menuitemradio", name="Send when I stop").click()
+    page.get_by_role("menuitemradio", name="Send", exact=True).click()
     expect(mic).to_have_attribute("data-dictation", "send")
     mic.click()
     hear(page, "Go on.", final=True)

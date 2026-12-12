@@ -64,8 +64,8 @@
 .chat-compose .mic-mode svg { width: 11px; height: 11px; }
 .chat-compose .voice-mic.on .mic-mode { display: none; }
 .menu.dictation-menu { min-width: 0; }
-.dictation-choices { display: flex; gap: var(--space-2); }
-.dictation-choices .menu-row { justify-content: center; width: auto; padding: var(--space-3) var(--space-4); }
+.dictation-choices { display: flex; flex-direction: column; gap: var(--space-1); }
+.dictation-choices .menu-row { justify-content: flex-start; gap: var(--space-3); width: 100%; padding: var(--space-2) var(--space-3); font-size: var(--text-xs); white-space: nowrap; }
 .dictation-choices .menu-row[aria-checked="true"] { background: var(--selected); color: var(--accent); }
 .menu.length-menu { width: var(--change-width); }
 
