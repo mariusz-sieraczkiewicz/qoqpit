@@ -16,11 +16,15 @@ import { drawMessageText } from './quotes.js';
 
 const QUEUED = 'Queued · sends when the agent is done';
 
-// The start of another session's words, without the head that says who sent them and how
-// to reply.
+// Another session's words, without the head that tells its agent who sent them and how to
+// reply (the kernel's message_envelopes.py): ids and commands are not for the person.
+export function sessionWords(text) {
+  return text.startsWith('[Message ') && text.includes(']\n') ? text.slice(text.indexOf(']\n') + 2) : text;
+}
+
+// The start of another session's words, on one line.
 function preview(text) {
-  const words = text.startsWith('[Message ') && text.includes(']\n') ? text.slice(text.indexOf(']\n') + 2) : text;
-  return words.replace(/\s+/g, ' ').trim();
+  return sessionWords(text).replace(/\s+/g, ' ').trim();
 }
 
 export class ChatItems {
@@ -88,7 +92,7 @@ export class ChatItems {
     } else if (kind === 'person') {
       drawMessageText(body, event.text);
     } else {
-      body.textContent = event.text;
+      body.textContent = folded ? sessionWords(event.text) : event.text;
     }
     (fold ?? node).append(body, ...this.messagePictures(event, kind, looked), ...sentFiles(event), ...messageResult(event));
     const queued = waiting && !event.result;

@@ -92,8 +92,10 @@ def test_a_scripted_conversation_shows_words_and_markdown_and_folds_tool_calls(
     other, id = create(kernel, "Review the API"), create(kernel, "Fix the login flow")
     chat_script.play(kernel.harness.session(id))
     text = "Please also check the logout form."
-    sent_from(kernel, other, id, text)
-    play(kernel, id, Takes(text))
+    # Why: the head that tells the agent who wrote and how to reply is not shown to the person.
+    head = '[Message 7 from another agent, not the person: session "Review the API". Reply: x]'
+    sent_from(kernel, other, id, f"{head}\n{text}")
+    play(kernel, id, Takes(f"{head}\n{text}"))
     opened = Opened(browser.new_context(color_scheme=scheme), kernel.address)
     page = opened.page
     choose(page, "Fix the login flow")
