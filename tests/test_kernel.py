@@ -164,6 +164,7 @@ def test_the_kernel_starts_with_a_broken_plugin_and_lists_it_as_failed(
     plugins = kernel.call("kernel.plugins.list")["result"]["plugins"]
     states = {plugin["id"]: plugin["state"] for plugin in plugins}
     assert states == {
+        "accounts": "disabled",
         "analyst": "enabled",
         "basic-agents": "enabled",
         "claude-code": "enabled",
@@ -229,6 +230,7 @@ def test_settings_are_part_of_the_api_and_reading_them_writes_nothing(
         ("kernel.quickAnswers", True),
         ("kernel.sidebarSpending", True),
         ("kernel.spendingPeriod", "day"),
+        ("accounts.enabled", False),
         ("analyst.enabled", True),
         ("basic-agents.enabled", True),
         ("claude-code.enabled", True),
