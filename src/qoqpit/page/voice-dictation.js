@@ -9,6 +9,7 @@ import { dictated, listeningError } from './voice-model.js';
 
 // The meter's bars, each a share of the level it shows.
 const LEVEL = [0.35, 0.6, 0.95, 0.55, 0.8, 0.3, 0.7, 1, 0.45, 0.75];
+const NOTHING = 'Nothing was heard. Check the microphone, and the listening language in Settings → Voice.';
 
 export class Dictation {
   // `listener` listens in the language `language()` gives; `later(run, delay)` waits; `node`
@@ -46,7 +47,7 @@ export class Dictation {
   start(box, ended) {
     const ticket = ++this.ticket;
     const mine = (run) => (...args) => ticket === this.ticket && run(...args);
-    const current = { before: box.value, phrases: [], partial: '', handle: null };
+    const current = { before: box.value, phrases: [], partial: '', handle: null, ended };
     const fill = () => {
       if (typeof current.handle?.finish === 'function') return;
       box.value = dictated(current.before, current.phrases, current.partial);
@@ -79,7 +80,10 @@ export class Dictation {
   // down still fills the box with what was said up to now, and dictation ends after it.
   stop(finish = false) {
     if (this.current === null) return false;
-    const { handle, add, phrases } = this.current;
+    const current = this.current;
+    const { handle, add, phrases } = current;
+    // Stopped by the person with nothing made out: said, rather than ending in silence.
+    const unheard = () => phrases.length === 0 && current.partial === '' && !handle?.failed;
     if (finish && typeof handle?.finish === 'function') {
       if (this.current.finishing) return false;
       const ticket = this.ticket;
@@ -90,6 +94,7 @@ export class Dictation {
         if (phrases.length > 0) add();
         this.current = null;
         this.ticket += 1;
+        if (unheard()) current.ended(NOTHING);
         this.changed();
       });
       return true;
@@ -97,6 +102,7 @@ export class Dictation {
     this.current = null;
     this.ticket += 1;
     handle?.stop();
+    if (finish && unheard()) current.ended(NOTHING);
     return true;
   }
 

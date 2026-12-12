@@ -119,6 +119,11 @@ def test_dictation_fills_the_box_in_polish_and_english_and_sends_only_when_asked
     box.press("Enter")
     expect(page.locator(".msg.person .msg-body").last).to_have_text("Also check the logout form.")
 
+    mic.click()
+    mic.click()
+    expect(page.get_by_text("Nothing was heard.")).to_be_visible()
+    expect(box).to_have_value("")
+
     assert language == "pl-PL"
     assert page.evaluate("window.__voice.recognitions.at(-1).lang") == "en-US"
     until(

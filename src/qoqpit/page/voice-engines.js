@@ -318,6 +318,7 @@ export class EngineListener {
     }
     const handle = { inner: null, stop: () => handle.inner?.stop() };
     const fallBack = (error) => {
+      handle.failed = true;
       this.engines.failed(engine, error);
       // Stopped already: the browser must not start listening behind the person's back.
       if (handle.finishing) return;
