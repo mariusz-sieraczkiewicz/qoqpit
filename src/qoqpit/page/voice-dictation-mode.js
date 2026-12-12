@@ -1,7 +1,7 @@
 // What stopping a dictation does, chosen in the menu that holding the microphone (or a right
 // press on it) opens over it, three icons whose tooltips say each: the words wait in the field for the person to send, they are
-// sent by themselves, or they are sent and the answer is read aloud. Kept in this browser
-// (`qoqpit.dictationMode`).
+// sent by themselves, or they are sent and the answer is read aloud. The chosen one shows as
+// a small icon in the microphone's corner. Kept in this browser (`qoqpit.dictationMode`).
 
 import { icon } from './icons.js';
 import { Menu } from './menu.js';
@@ -25,6 +25,15 @@ export function dictationModeMenu(mic, storage) {
   let timer = null;
   let held = false;
   menu.node.classList.add('dictation-menu');
+  const badge = document.createElement('span');
+  badge.className = 'mic-mode';
+  badge.setAttribute('aria-hidden', 'true');
+  mic.append(badge);
+  const mark = (id) => {
+    badge.replaceChildren(icon(MODES.find(([each]) => each === id)[1]));
+    mic.dataset.dictation = id;
+  };
+  mark(dictationMode(storage));
   const open = () => {
     if (menu.open) return;
     const chosen = dictationMode(storage);
@@ -36,6 +45,7 @@ export function dictationModeMenu(mic, storage) {
       items: [{ node: choices(chosen, (id) => {
         menu.close(false);
         storage.setItem(KEPT, id);
+        mark(id);
       }) }],
     });
   };
