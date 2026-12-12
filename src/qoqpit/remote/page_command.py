@@ -91,12 +91,17 @@ def call(me: dict[str, Any], method: str, params: dict[str, Any]) -> Any:
     return relayed(me, method, params)
 
 
+def headers() -> dict[str, str]:
+    """With the session's key, so that the kernel answers with what its owner may reach."""
+    return {"Content-Type": "application/json", "Qoqpit-Session-Key": identity()["key"]}
+
+
 def posted(api: str, method: str, params: dict[str, Any]) -> Any:
     """Call the kernel, trying again only while it cannot be reached: a move it may have made
     is not made again, and a refusal is said as it is."""
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     request = urllib.request.Request(  # noqa: S310 - the address is the kernel's, as it installed it
-        api, data=body, headers={"Content-Type": "application/json"}
+        api, data=body, headers=headers()
     )
     waits = iter(RETRIES)
     while True:

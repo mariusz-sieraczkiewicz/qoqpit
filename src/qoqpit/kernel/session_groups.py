@@ -13,6 +13,7 @@ plain terminal leaves it.
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from dataclasses import dataclass, field
+from functools import partial
 from typing import Protocol, TypeVar
 
 from pydantic import Field
@@ -99,6 +100,7 @@ class SessionGroupStore:
             changed=lambda: self.sessions.publish(SESSION_GROUPS_CHANGED, self.arranged()),
             writer=self.sessions.writer,
             ordered=True,
+            claim=partial(self.sessions.owners.claim, "group"),
         )
 
     def known(self) -> list[str]:

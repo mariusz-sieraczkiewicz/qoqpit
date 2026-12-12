@@ -11,7 +11,7 @@ that leaves everything where it was is neither written nor told.
 """
 
 import secrets
-from collections.abc import Callable, Collection, Sequence
+from collections.abc import Awaitable, Callable, Collection, Sequence
 from dataclasses import dataclass, field
 from functools import partial
 from pathlib import Path
@@ -100,6 +100,8 @@ class ItemGroups:
     """Told once a change is kept."""
     writer: DataWriter
     ordered: bool = False
+    claim: Callable[[str], Awaitable[object]] | None = None
+    """Told the id of a new group before anyone learns of it, to note down whose it is."""
     units: list[Unit] = field(default_factory=list)
     _loaded: bool = False
     _lock: anyio.Lock = field(default_factory=anyio.Lock)
@@ -187,6 +189,8 @@ class ItemGroups:
         await self.ready()
         members = list(dict.fromkeys(self.require(item) for item in items))
         group = Grouping(id=secrets.token_hex(4), name=name, members=members)
+        if self.claim is not None:
+            await self.claim(group.id)
         async with self._lock:
             units = self.arranged()
             at = position([key(unit) for unit in units], before)

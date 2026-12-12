@@ -10,6 +10,7 @@ from typing import Any
 import anyio
 from pydantic import Field, JsonValue
 
+from qoqpit.kernel import ownership_rules
 from qoqpit.kernel.agent_kind_list import AgentKinds
 from qoqpit.kernel.agent_kind_methods import declare as declare_agent_kinds
 from qoqpit.kernel.api.events import EventHub
@@ -232,6 +233,7 @@ class Kernel:
         self.places_live = False
         """Whether the plugins have started, after which a place added or withdrawn is news."""
         self._declare()
+        ownership_rules.install(self)
 
     def _waiting_before(self, id: str, at: datetime, kept: Kept) -> bool:
         changes, messages = self.changes, self.messages

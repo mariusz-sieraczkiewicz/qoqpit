@@ -66,7 +66,11 @@ async def _run(table: MethodTable, name: str, params: Any, caller: Caller) -> An
             "Invalid params",
             json.loads(invalid.json(include_url=False, include_input=False)),
         ) from None
-    return method.result.dump_python(await method.run(arguments, caller), mode="json")
+
+    async def run() -> Any:
+        return method.result.dump_python(await method.run(arguments, caller), mode="json")
+
+    return await run() if table.around is None else await table.around(name, arguments, run)
 
 
 async def answer_request(table: MethodTable, request: Any, caller: Caller) -> Response | None:

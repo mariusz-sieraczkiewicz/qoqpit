@@ -11,6 +11,7 @@ from qoqpit.kernel.copy_destinations import MAX_COPY_FILE_BYTES, CopyFile, CopyS
 from qoqpit.kernel.data_format import FORMAT_FILE
 from qoqpit.kernel.native_archives import archive_path
 from qoqpit.kernel.note_records import DELETED, NOTES, VERSIONS
+from qoqpit.kernel.ownership import OWNERS
 from qoqpit.kernel.settings import SECRETS_FILE
 
 MAX_BYTES = MAX_COPY_FILE_BYTES
@@ -19,6 +20,7 @@ _FILES = {
     "sessions.json",
     "plain-terminals.json",
     "messages.json",
+    OWNERS,
     DELETED,
     FORMAT_FILE,
 }

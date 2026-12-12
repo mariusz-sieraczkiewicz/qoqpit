@@ -1,5 +1,7 @@
 """The public API of notes: `kernel.notes.*` and their events."""
 
+from functools import partial
+
 from qoqpit.kernel.api.table import Namespace, NoParams
 from qoqpit.kernel.item_groups import GroupChange, GroupMove, GroupRef
 from qoqpit.kernel.note_groups import GroupCreate, NoteGroup, NoteGroups, NoteGroupStore, NotePlace
@@ -26,6 +28,7 @@ from qoqpit.kernel.pages import Pages
 
 
 def declare(kernel: Namespace, notes: Notes, pages: Pages) -> None:
+    notes.groups.items.claim = partial(notes.sessions.owners.claim, "group")
     declare_groups(kernel, notes.groups)
     declare_versions(kernel, notes)
     declare_showing(kernel, notes, pages)

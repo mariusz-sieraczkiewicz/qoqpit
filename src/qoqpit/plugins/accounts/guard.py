@@ -5,7 +5,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from ipaddress import ip_address
 
-from qoqpit.plugin_api import Refusal, Visit
+from qoqpit.plugin_api import Account, Refusal, Visit
 
 from .access import NotSignedInError, TeamKeys, signed_in_email
 
@@ -21,8 +21,8 @@ class SignIn:
 
     team: str
     audience: str
-    accounts: frozenset[str]
-    """The accounts' e-mails, in lower case."""
+    accounts: tuple[str, ...]
+    """The accounts' e-mails, in lower case, as listed: the first is the first account."""
 
 
 def local_program(visit: Visit) -> bool:
@@ -51,7 +51,7 @@ class AccessGuard:
     def __init__(self, sign_in: Callable[[], SignIn | None]) -> None:
         self.sign_in, self.keys = sign_in, TeamKeys()
 
-    async def refusal(self, visit: Visit) -> Refusal | None:
+    async def admit(self, visit: Visit) -> Refusal | Account | None:
         sign_in = self.sign_in()
         if sign_in is None or local_program(visit):
             return None
@@ -64,4 +64,4 @@ class AccessGuard:
             return Refusal(401, str(error))
         if email.lower() not in sign_in.accounts:
             return Refusal(403, f"{email} has no account here.")
-        return None
+        return Account(email.lower(), sign_in.accounts[0])

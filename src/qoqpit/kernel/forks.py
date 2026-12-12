@@ -195,7 +195,7 @@ class Forks:
             choice = await sessions.sources.resumed(main)
         except (LookupError, ValueError) as error:
             raise refused(str(error), id=main.id) from error
-        id = uuid4().hex
+        id = await sessions.owners.claim("session", uuid4().hex)
         worktree = await self._worktree(params, place, main, id)
         async with sessions.record_lock:
             if previous := self._repeated(operation):

@@ -34,11 +34,9 @@ def credential(key: rsa.RSAPrivateKey, **claims: Any) -> dict[str, str]:
     return PUBLIC | {"cf-access-jwt-assertion": f"{signed}.{encoded(signature)}"}
 
 
-def test_only_a_signed_in_account_and_this_computers_programs_are_let_in(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def published_key(monkeypatch: pytest.MonkeyPatch) -> rsa.RSAPrivateKey:
+    """A team's signing key, published where Cloudflare would publish it."""
     team = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
     numbers = team.public_key().public_numbers()
     published = {
         "keys": [
@@ -55,6 +53,14 @@ def test_only_a_signed_in_account_and_this_computers_programs_are_let_in(
         "urlopen",
         lambda _request, **_: io.BytesIO(json.dumps(published).encode()),
     )
+    return team
+
+
+def test_only_a_signed_in_account_and_this_computers_programs_are_let_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    team = published_key(monkeypatch)
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
     def call(client: TestClient, method: str, **params: Any) -> None:
         request = {"jsonrpc": "2.0", "id": 1, "method": method, "params": params}

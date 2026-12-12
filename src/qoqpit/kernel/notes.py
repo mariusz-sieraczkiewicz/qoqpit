@@ -293,7 +293,7 @@ class Notes:
                 return known
             created = now()
             note = Note(
-                id=id or self._new_id(title),
+                id=await self.sessions.owners.claim("note", id or self._new_id(title)),
                 title=title,
                 content=checked(content),
                 holders=holders,

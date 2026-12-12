@@ -172,6 +172,8 @@ class UsageBook:
         holds from before were counted for its session, and are not counted again."""
         self.interval = INTERVAL
         self.replies: dict[str, dict[str, Reply]] = {}
+        self.counted: Callable[[str], bool] = lambda _: True
+        """Whether a session's cost is counted for whoever asks what was spent."""
         self._seen: dict[str, tuple[AgentState, float]] = {}
         self._reading: set[str] = set()
         self._locks: dict[str, anyio.Lock] = {}
@@ -342,6 +344,8 @@ class UsageBook:
         estimate at list prices, with their tokens and the models without a price."""
         cost, tokens_used, sessions, unpriced = 0.0, 0, 0, set()
         for id, kept in self.replies.items():
+            if not self.counted(id):
+                continue
             by_model: dict[str, list[Reply]] = {}
             for reply in kept.values():
                 if since is None or reply.at >= since:

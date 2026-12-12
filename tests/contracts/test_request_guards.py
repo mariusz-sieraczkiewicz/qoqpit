@@ -15,7 +15,7 @@ class TestFakeRequestGuard(RequestGuardContract):
 
 class TestAccessGuard(RequestGuardContract):
     def guard(self) -> RequestGuard:
-        sign_in = SignIn("family.cloudflareaccess.com", "tag", frozenset({"anna@example.com"}))
+        sign_in = SignIn("family.cloudflareaccess.com", "tag", ("anna@example.com",))
         return AccessGuard(lambda: sign_in)
 
     def admitted(self) -> Visit:

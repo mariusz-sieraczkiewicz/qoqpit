@@ -7,6 +7,8 @@ from typing import TYPE_CHECKING
 
 import anyio
 
+from qoqpit.kernel.ownership import viewing
+
 if TYPE_CHECKING:
     from anyio.abc import TaskGroup
 
@@ -42,7 +44,8 @@ class PluginJobs:
 
         async def run() -> None:
             try:
-                with scope:
+                # A job is the kernel's own work, not of whoever's request started it.
+                with scope, viewing(None):
                     await job()
             except Exception:
                 log.exception("plugin %s background job failed", plugin)

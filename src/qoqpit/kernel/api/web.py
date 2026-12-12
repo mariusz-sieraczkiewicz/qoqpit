@@ -3,7 +3,7 @@
 import contextlib
 import json
 import logging
-from collections.abc import AsyncIterator, Awaitable, Callable, Iterable
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Mapping
 from functools import partial
 from importlib.resources import files
 from ipaddress import IPv4Address, IPv6Address, ip_address
@@ -29,7 +29,9 @@ from qoqpit.kernel.api.screen_files import screen_files
 from qoqpit.kernel.api.table import API_VERSION, Caller, MethodTable, RpcError
 from qoqpit.kernel.core import Kernel
 from qoqpit.kernel.kinds import Contributions
-from qoqpit.kernel.request_guards import REQUEST_GUARDS, Refusal, Visit
+from qoqpit.kernel.ownership import Viewer, viewer, viewing
+from qoqpit.kernel.ownership_rules import identify
+from qoqpit.kernel.request_guards import REQUEST_GUARDS, Account, Refusal, Visit
 from qoqpit.kernel.screens import CLIENT, FILES
 
 log = logging.getLogger(__name__)
@@ -131,20 +133,27 @@ async def _shared_with_screens(send: Send, message: Message) -> None:
 
 
 class Guarded:
-    """Refuse the requests and WebSocket handshakes a plugin's guard refuses."""
+    """Refuse the requests and WebSocket handshakes a plugin's guard refuses, and answer
+    the others as whoever they come from."""
 
-    def __init__(self, app: ASGIApp, contributions: Contributions) -> None:
-        self.app, self.contributions = app, contributions
+    def __init__(
+        self,
+        app: ASGIApp,
+        contributions: Contributions,
+        identify: Callable[[Account | None, Mapping[str, str]], Awaitable[Viewer | None]],
+    ) -> None:
+        self.app, self.contributions, self.identify = app, contributions, identify
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        who = None
         if scope["type"] in ("http", "websocket"):
-            refusal = await self._refusal(scope)
-            if refusal is not None:
+            admitted = await self._admitted(scope)
+            if isinstance(admitted, Refusal | str):
                 answer: ASGIApp
                 status, reason = (
-                    (refusal.status, refusal.reason)
-                    if isinstance(refusal, Refusal)
-                    else (503, refusal)
+                    (admitted.status, admitted.reason)
+                    if isinstance(admitted, Refusal)
+                    else (503, admitted)
                 )
                 if scope["type"] == "http":
                     answer = PlainTextResponse(reason, status_code=status)
@@ -152,20 +161,25 @@ class Guarded:
                     answer = WebSocketClose(POLICY_VIOLATION, "Not signed in")
                 await answer(scope, receive, send)
                 return
-        await self.app(scope, receive, send)
+            who = await self.identify(admitted, Headers(scope=scope))
+        with viewing(who):
+            await self.app(scope, receive, send)
 
-    async def _refusal(self, scope: Scope) -> Refusal | str | None:
+    async def _admitted(self, scope: Scope) -> Refusal | Account | str | None:
+        """The first refusal of a guard, or why one failed, else who a guard says asks."""
         client = scope.get("client")
         visit = Visit(client[0] if client else None, dict(Headers(scope=scope).items()))
+        account = None
         for id, given in self.contributions.of(REQUEST_GUARDS).items():
             try:
-                refusal = await given.implementation.refusal(visit)
+                admitted = await given.implementation.admit(visit)
             except Exception:
                 log.exception("request guard %s failed", id)
                 return "Who you are could not be checked."
-            if refusal is not None:
-                return refusal
-        return None
+            if isinstance(admitted, Refusal):
+                return admitted
+            account = account or admitted
+        return account
 
 
 class PageFiles:
@@ -280,6 +294,7 @@ async def _until_done(part: Callable[[], Awaitable[None]], tasks: TaskGroup) -> 
 async def _connect(kernel: Kernel, websocket: WebSocket) -> None:
     await websocket.accept()
     connection = Connection()
+    connection.viewer = viewer()
     async with anyio.create_task_group() as calls:
         requests = Requests(kernel.table, connection, calls)
         parts: tuple[Callable[[], Awaitable[None]], ...] = (
@@ -340,6 +355,8 @@ def create_app(
         ],
         middleware=[
             Middleware(SameOrigin, origins=origins),
-            Middleware(Guarded, contributions=kernel.contributions),
+            Middleware(
+                Guarded, contributions=kernel.contributions, identify=partial(identify, kernel)
+            ),
         ],
     )

@@ -179,7 +179,7 @@ class PlainTerminals:
         folder = await resolved(place, folder, place=place_id)
         taken = {record.name for record in self.records.values()}
         record = PlainTerminalRecord(
-            id=f"terminal-{uuid4().hex[:16]}",
+            id=await self.sessions.owners.claim("session", f"terminal-{uuid4().hex[:16]}"),
             name=params.name or default_name(LABEL, taken),
             place=place_id,
             folder=folder,

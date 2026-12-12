@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from qoqpit.kernel.request_guards import Refusal, RequestGuard, Visit
+from qoqpit.kernel.request_guards import Account, Refusal, RequestGuard, Visit
 
 LET_IN = "x-test-let-in"
 
@@ -15,7 +15,7 @@ class FakeRequestGuard:
 
     id: str = "fake"
 
-    async def refusal(self, visit: Visit) -> Refusal | None:
+    async def admit(self, visit: Visit) -> Refusal | Account | None:
         return None if LET_IN in visit.headers else Refusal(401, "No pass.")
 
 
@@ -36,8 +36,8 @@ class RequestGuardContract:
         guard = self.guard()
         assert isinstance(guard, RequestGuard)
         assert guard.id
-        assert await guard.refusal(self.admitted()) is None
-        refusal = await guard.refusal(self.stranger())
-        assert refusal is not None
+        assert not isinstance(await guard.admit(self.admitted()), Refusal)
+        refusal = await guard.admit(self.stranger())
+        assert isinstance(refusal, Refusal)
         assert refusal.status in (401, 403)
         assert refusal.reason

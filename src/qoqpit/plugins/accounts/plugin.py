@@ -49,12 +49,13 @@ ACCOUNTS = Setting(
 )
 
 
-def emails(accounts: str) -> frozenset[str]:
-    """The e-mails of the accounts kept in the setting; none from one that cannot be read."""
+def emails(accounts: str) -> tuple[str, ...]:
+    """The e-mails of the accounts kept in the setting, as listed; none from one that cannot
+    be read."""
     try:
-        return frozenset(str(account["email"]).strip().lower() for account in json.loads(accounts))
+        return tuple(str(account["email"]).strip().lower() for account in json.loads(accounts))
     except (ValueError, KeyError, TypeError):
-        return frozenset()
+        return ()
 
 
 class NotSetUp:

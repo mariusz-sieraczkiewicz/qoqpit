@@ -21,6 +21,7 @@ from qoqpit.kernel.copies import Copies
 from qoqpit.kernel.data import DataWriter, KeptFiles
 from qoqpit.kernel.harnesses import HarnessSession, Running, SourceLaunch
 from qoqpit.kernel.kinds import Contributions
+from qoqpit.kernel.ownership import Owners
 from qoqpit.kernel.place_lifecycle import OFFLINE, machine_state
 from qoqpit.kernel.places import PlaceError
 from qoqpit.kernel.questions import AgentQuestion
@@ -68,6 +69,7 @@ class Sessions:
     sources: SessionSources
     terminals: Terminals
     writer: DataWriter
+    owners: Owners = field(init=False)
     records: dict[str, SessionRecord] = field(default_factory=dict)
     _remaining: Remainder = field(default_factory=Remainder)
     live: dict[str, Live] = field(default_factory=dict)
@@ -85,6 +87,7 @@ class Sessions:
     _tasks: TaskGroup | None = None
 
     def __post_init__(self) -> None:
+        self.owners = Owners(self.data, self.writer)
         self.chats = Chats(self.data, self.publish, self.writer)
         self.resumes = Resumes(self)
         self.switches = Switches(self)

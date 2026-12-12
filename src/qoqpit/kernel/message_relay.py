@@ -37,6 +37,7 @@ from qoqpit.kernel.message_records import (
     message_launch,
     outbox_launch,
 )
+from qoqpit.kernel.ownership import viewing
 from qoqpit.kernel.page_command_records import COMMAND as PAGE_COMMAND
 from qoqpit.kernel.places import PLACES, Place
 from qoqpit.kernel.session_records import Live, SessionRecord
@@ -299,7 +300,8 @@ class MessageRelays:
         wait = self.retry
         while True:
             try:
-                return {"result": await self.call(method, given)}
+                with viewing(self.sessions.owners.owner(id, "session")):
+                    return {"result": await self.call(method, given)}
             except RpcError as error:
                 if error.code != INTERNAL_ERROR or method in PAGE:
                     return failure(error)

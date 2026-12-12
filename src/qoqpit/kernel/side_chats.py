@@ -195,6 +195,7 @@ class SideChats:
             if (existing := self.open_of(id)) is not None:
                 return self.info(existing)
             record = self._record(sessions.record(id), conversation)
+            await sessions.owners.claim("session", record.id, like=id)
             await sessions.keep_records({**sessions.records, record.id: record})
             sessions.starting.add(record.id)
         self.changed(record)

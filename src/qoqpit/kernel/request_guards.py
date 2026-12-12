@@ -30,15 +30,25 @@ class Refusal:
     """Why, in words for the person."""
 
 
+@dataclass(frozen=True)
+class Account:
+    """Who asks, when the guard knows: the request then reaches only that account's own
+    sessions, notes and settings."""
+
+    email: str
+    first: str
+    """The e-mail of the first of the accounts, which owns what no other account made."""
+
+
 @runtime_checkable
 class RequestGuard(Protocol):
-    """`id` is unique among the guards. `refusal` is asked before each request and gives
-    None to let it through; a guard that raises refuses it."""
+    """`id` is unique among the guards. `admit` is asked before each request and refuses
+    it, or lets it through, saying who asks or None; a guard that raises refuses it."""
 
     @property
     def id(self) -> str: ...
 
-    async def refusal(self, visit: Visit) -> Refusal | None: ...
+    async def admit(self, visit: Visit) -> Refusal | Account | None: ...
 
 
 REQUEST_GUARDS: Kind[RequestGuard] = Kind("request-guards", RequestGuard, lambda guard: guard.id)

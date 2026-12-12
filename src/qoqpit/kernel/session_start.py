@@ -64,7 +64,7 @@ async def create(sessions: "Sessions", params: NewSession) -> SessionInfo:
     if isinstance(place, ContainerPlace) and params.workspace == "folder":
         folder = await plain_folder(sessions, host, folder)
     params = params.model_copy(update={"folder": folder})
-    id = uuid4().hex
+    id = await sessions.owners.claim("session", uuid4().hex)
     worktree = await session_records.plan_worktree(params, host, id)
     async with sessions.record_lock:
         if previous := repeated(sessions, operation):

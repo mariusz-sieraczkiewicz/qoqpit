@@ -107,12 +107,18 @@ class Notification:
     params: type[ApiModel]
 
 
+Around = Callable[[str, ApiModel, Callable[[], Awaitable[Any]]], Awaitable[Any]]
+"""Called for every request with the method's name, its parameters and what runs it, to
+answer it: what may be asked and what is answered to whom."""
+
+
 @dataclass
 class MethodTable:
     methods: dict[str, Method] = field(default_factory=dict)
     topics: dict[str, Topic] = field(default_factory=dict)
     notifications: dict[str, Notification] = field(default_factory=dict)
     reported_unknown_params: set[str] = field(default_factory=set)
+    around: Around | None = None
 
     def namespace(self, owner: str) -> "Namespace":
         """The part of the table that belongs to `owner`: the kernel or one plugin."""

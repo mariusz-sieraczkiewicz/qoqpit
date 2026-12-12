@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from typing import Any, Protocol
 
 from qoqpit.kernel.api.table import INVALID_PARAMS, ApiModel, MethodTable, RpcError
+from qoqpit.kernel.ownership import Viewer
 
 HISTORY = 1000
 """Events kept for clients that reconnect, at most."""
@@ -44,17 +45,32 @@ class Event:
     sequence: int
     notification: str
     """The JSON-RPC notification that carries the event, as sent."""
+    payload: Any
     device: str | None = None
     """The one device whose subscribers receive the event; None for every subscriber."""
+    only: Viewer | None = None
+    """The one account whose connections receive the event; None for every account."""
 
     @classmethod
-    def of(cls, topic: str, sequence: int, payload: Any, device: str | None = None) -> "Event":
+    def of(
+        cls,
+        topic: str,
+        sequence: int,
+        payload: Any,
+        device: str | None = None,
+        only: Viewer | None = None,
+    ) -> "Event":
         params = {"topic": topic, "sequence": sequence, "payload": payload}
         message = {"jsonrpc": "2.0", "method": EVENT, "params": params}
-        return cls(topic, sequence, json.dumps(message, separators=(",", ":")), device)
+        sent = json.dumps(message, separators=(",", ":"))
+        return cls(topic, sequence, sent, payload, device, only)
 
     def reaches(self, connection: "Connection") -> bool:
-        return self.topic in connection.topics and self.device in (None, connection.device)
+        return (
+            self.topic in connection.topics
+            and self.device in (None, connection.device)
+            and (self.only is None or connection.viewer in (None, self.only))
+        )
 
 
 class Connection:
@@ -65,6 +81,8 @@ class Connection:
         self.topics: set[str] = set()
         self.device: str | None = None
         """The device the client named when subscribing, for the events meant for it only."""
+        self.viewer: Viewer | None = None
+        """Who is connected, who receives only the events about their own things."""
         self.closed = asyncio.Event()
         self.reason = ""
 
@@ -99,6 +117,9 @@ class EventHub:
         self._history_size = 0
         self.connections: set[Connection] = set()
         self.listeners: dict[str, list[Callable[[ApiModel], None]]] = {}
+        self.view: Callable[[str, Any, Viewer], Any] | None = None
+        """What a connected account is given of an event's payload: the same object, another
+        in its place, or None when the event is not theirs."""
 
     def listen(self, topic: str, listener: Callable[[ApiModel], None]) -> None:
         """Call `listener` in the kernel's process with the payload of every event of the
@@ -112,26 +133,42 @@ class EventHub:
         while len(self.history) > count or self._history_size > size:
             self._history_size -= len(self.history.popleft().notification)
 
+    def _message(self, event: Event, connection: Connection) -> str | None:
+        """The event as the connection is to receive it, or None when it is not for it."""
+        if not event.reaches(connection):
+            return None
+        if connection.viewer is None or self.view is None:
+            return event.notification
+        shown = self.view(event.topic, event.payload, connection.viewer)
+        if shown is None:
+            return None
+        if shown is event.payload:
+            return event.notification
+        return Event.of(event.topic, event.sequence, shown).notification
+
     def publish(
         self,
         topic: str,
         payload: ApiModel,
         device: str | None = None,
         to: Collection[Connection] | None = None,
+        *,
+        only: Viewer | None = None,
     ) -> Event:
         """Send the event to the topic's subscribers, or with `device` only to those that
         subscribed as that device; the same holds when it is replayed. With `to`, only to
-        those of the connections named, and never replayed: it is meant for them now."""
+        those of the connections named, and never replayed: it is meant for them now. With
+        `only`, only to the connections of that account."""
         declared = self.table.topics.get(topic)
         if declared is None or not isinstance(payload, declared.payload):
             raise ValueError(f"{topic} is not a topic declared for {type(payload).__name__}")
         self.sequence += 1
-        event = Event.of(topic, self.sequence, payload.model_dump(mode="json"), device)
+        event = Event.of(topic, self.sequence, payload.model_dump(mode="json"), device, only)
         if to is None:
             self._keep(event)
         for connection in list(self.connections):
-            if event.reaches(connection) and (to is None or connection in to):
-                connection.send(event.notification)
+            if (to is None or connection in to) and (message := self._message(event, connection)):
+                connection.send(message)
             if connection.closed.is_set():
                 self.connections.discard(connection)
         for listener in self.listeners.get(topic, ()):
@@ -162,9 +199,11 @@ class EventHub:
             other_run = run is not None and run != self.run
             reload = other_run or after > self.sequence or after < oldest - 1
             missed = tuple(
-                event.notification
+                message
                 for event in self.history
-                if event.sequence > after and event.topic in wanted and event.reaches(connection)
+                if event.sequence > after
+                and event.topic in wanted
+                and (message := self._message(event, connection))
             )
             if missed and not reload:
                 connection.send(missed)

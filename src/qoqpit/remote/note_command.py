@@ -65,11 +65,16 @@ def identity() -> dict[str, Any]:
     return found
 
 
+def headers() -> dict[str, str]:
+    """With the session's key, so that the kernel answers with what its owner may reach."""
+    return {"Content-Type": "application/json", "Qoqpit-Session-Key": identity()["key"]}
+
+
 def call(api: str, method: str, params: dict[str, Any], timeout: float = TIMEOUT) -> Any:
     """Call the kernel, trying again while it does not answer; a refusal is not retried."""
     body = json.dumps({"jsonrpc": "2.0", "id": 1, "method": method, "params": params}).encode()
     request = urllib.request.Request(  # noqa: S310 - the address is the kernel's, as it installed it
-        api, data=body, headers={"Content-Type": "application/json"}
+        api, data=body, headers=headers()
     )
     answer: dict[str, Any] = {}
     waits = iter(RETRIES)
