@@ -45,7 +45,7 @@ def test_container_form_and_visible_conflict(
             expect(dialog.get_by_role("checkbox", name="Run in PRoot")).to_be_hidden()
             dialog.get_by_label("Name").fill("Container session")
             dialog.get_by_role("button", name="Start session", exact=True).click()
-            expect(page.locator("#title")).to_have_text("Container session")
+            expect(page.locator("#title")).to_have_text("Container session", timeout=30_000)
             message = page.get_by_role("textbox", name="Message")
             message.fill("hello")
             message.press("Enter")
@@ -70,6 +70,7 @@ def test_container_form_and_visible_conflict(
             server.call("kernel.sessions.end", {"id": session["id"]})
             assert not resources(podman, "container")
 
+            check_plain_form(opened, server, tmp_path / "plain")
             check_local_form(opened, server, repo)
         finally:
             opened.close()
@@ -118,6 +119,26 @@ SELECT_REF = r"""
   return { ref, sha, fits };
 }
 """
+
+
+def check_plain_form(opened: Opened, server: Served, folder: Path) -> None:
+    folder.mkdir()
+    page = opened.page
+    dialog = page.locator("#create-dialog")
+    page.locator("#new-session").click()
+    choose_agent(dialog, "fake")
+    unfold_advanced(dialog)
+    dialog.get_by_label("Place").select_option("container")
+    dialog.get_by_label("Folder", exact=True).fill(str(folder))
+    unfold_advanced(dialog)
+    expect(dialog.get_by_label("Work in")).to_have_value("folder")
+    expect(dialog.locator('option[value="worktree"]')).to_be_disabled()
+    dialog.get_by_label("Name").fill("Plain container")
+    dialog.get_by_role("button", name="Start session", exact=True).click()
+    expect(page.locator("#title")).to_have_text("Plain container", timeout=30_000)
+    session = server.call("kernel.sessions.list")["sessions"][-1]
+    assert (session["folder"], session.get("worktree")) == (str(folder), None)
+    server.call("kernel.sessions.end", {"id": session["id"]})
 
 
 def check_local_form(opened: Opened, server: Served, repo: Path) -> None:

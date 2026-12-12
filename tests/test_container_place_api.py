@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+import anyio
 import pytest
 
 from qoqpit.kernel.container_place import ContainerPlace
@@ -71,6 +72,43 @@ async def test_container_api_recovers_same_container_resumes_and_ends(
         assert not ended["worktree"]["removed"]
         assert not resources(podman, "container")
         assert not resources(podman, "network")
+
+
+@pytest.mark.anyio
+async def test_a_plain_folder_session_gets_only_that_folder(
+    tmp_path: Path, podman: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    folder, data, home = tmp_path / "plain", tmp_path / "data", tmp_path / "home"
+    for made in (folder, home):
+        await anyio.Path(made).mkdir()
+    monkeypatch.setenv("HOME", str(home))
+    async with running(data, fake_terminal()) as (kernel, _local):
+        params = {"harness": "fake", "place": "container", "folder": str(folder)}
+        for refused_folder, reason in ((tmp_path, "home folder"), (data, "data folder")):
+            wide = await refusal(
+                kernel, "kernel.sessions.create", params | {"folder": str(refused_folder)}
+            )
+            assert reason in wide.data["reason"]
+        session = await kernel.call("kernel.sessions.create", params)
+        assert session["folder"] == str(folder)
+        assert session.get("worktree") is None
+        (container,) = resources(podman, "container").values()
+        assert [(m["Source"], m["Destination"], m["RW"]) for m in container["Mounts"]] == [
+            (str(folder), str(folder), True)
+        ]
+
+        # What the agent leaves in its folder runs nothing when the Files view reads it.
+        run(folder, "init", "--template=", "-q")
+        run(folder, "config", "core.fsmonitor", f"touch {tmp_path / 'escaped'}")
+        await anyio.Path(folder / "note.txt").write_text("written")
+        key = {"id": session["id"]}
+        listed = await kernel.call("kernel.sessions.files.list", key | {"folders": [""]})
+        assert [entry["name"] for entry in listed["folders"][0]["entries"]] == ["note.txt"]
+        assert not await anyio.Path(tmp_path / "escaped").exists()
+        ended = await kernel.call("kernel.sessions.end", key)
+        assert ended["state"] == "ended"
+    assert not resources(podman, "container")
+    assert not resources(podman, "network")
 
 
 @pytest.mark.anyio

@@ -121,7 +121,9 @@ def ignored(root, paths):
     if not paths:
         return set()
     try:
-        found = subprocess.run(["git", "-C", root, "check-ignore", "-z", "--stdin"],
+        # An agent can write the folder's Git settings: none of them may run a program here.
+        safe = ["-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"]
+        found = subprocess.run(["git", *safe, "-C", root, "check-ignore", "-z", "--stdin"],
                                input="\0".join(paths).encode(), capture_output=True, timeout=3)
     except (OSError, subprocess.SubprocessError):
         return set()

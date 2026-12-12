@@ -20,9 +20,14 @@ podman --remote=false build -t localhost/qoqpit-session:latest -f Containerfile 
 
 The image includes Python, tmux, Git, Claude Code, Codex and GitHub Copilot CLI. It starts as a non-root user. The session maps that user to your UID and GID on the host. A custom image needs Python 3.11 or later, tmux, Git, `sleep`, a writable home for UID 1000 and the harness you choose. Qoqpit uses a locally installed image.
 
-In **New session**, pick **Container on this computer** and enter a folder in a Git repository.
-The session gets a separate worktree. Choose **This computer** to use an ordinary local folder
-or worktree. The container place's **Container image** setting chooses its image from those installed in
+In **New session**, pick **Container on this computer** and enter a folder. In a Git repository
+the session gets a separate worktree. Any other folder is worked in as it is: the container gets
+that folder, readable and writable, and nothing else of the computer's disk. A folder that holds
+your home folder or Qoqpit's data folder, or lies in the data folder, is refused. The files the
+agent writes there are real files on the computer: if it makes a Git repository or an agent
+settings folder in it, whoever later works in that folder outside the container runs under what
+it says. Choose **This computer** to use an ordinary local folder or worktree. The container
+place's **Container image** setting chooses its image from those installed in
 Podman.
 The general **Carry credentials to other computers** setting also applies to the container.
 
@@ -53,7 +58,7 @@ On a Mac, Podman runs its containers in a Linux virtual machine, `podman machine
 options (`--remote=false`, `--default-mounts-file`, `--env-host`, `network rm --ignore`), which
 that client refuses; the containers, their isolation and their mounts are the same. The
 machine shares your home folder at the same path, and its user has your UID, so the files a
-session writes are yours. Keep worktrees under your home folder.
+session writes are yours. Keep worktrees and session folders under your home folder.
 
 Homebrew builds Podman only for Apple silicon. On an Intel Mac, take the signed
 `podman-installer-macos-amd64.pkg` of the latest 5.8 release from

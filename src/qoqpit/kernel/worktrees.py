@@ -37,7 +37,8 @@ class Worktree(ApiModel):
 
 
 async def git(place: Place, *args: str, folder: str | None = None) -> CommandResult:
-    result = await place.run(["git", "-c", "core.hooksPath=/dev/null", *args], GIT_TIME, folder)
+    safe = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false"]
+    result = await place.run(["git", *safe, *args], GIT_TIME, folder)
     if result.timed_out:
         raise WorktreeError("Git did not finish in time")
     return result

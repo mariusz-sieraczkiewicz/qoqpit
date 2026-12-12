@@ -176,9 +176,10 @@ class Resumes:
             if record.worktree is not None:
                 host = worktree_host(place)
                 await worktrees.check_resume(host, record.worktree, record.conversation)
-            elif not isinstance(place, ContainerPlace):
-                await folder_present(place, await self.full(record))
-                await self.sessions.sources.login_for(record, harness, place)
+            else:
+                await folder_present(worktree_host(place), await self.full(record))
+                if not isinstance(place, ContainerPlace):
+                    await self.sessions.sources.login_for(record, harness, place)
         except (ValueError, OSError, PlaceError, worktrees.WorktreeError, HarnessError) as error:
             return str(error)
         return None

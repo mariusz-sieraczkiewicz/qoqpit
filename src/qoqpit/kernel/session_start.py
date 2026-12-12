@@ -19,7 +19,7 @@ from qoqpit.kernel.places import (
 from qoqpit.kernel.session_end import discard, start_refusal
 from qoqpit.kernel.session_isolation import require_proot
 from qoqpit.kernel.session_kinds import KindSnapshot
-from qoqpit.kernel.session_placement import launch_worker, release, worktree_host
+from qoqpit.kernel.session_placement import launch_worker, plain_folder, release, worktree_host
 from qoqpit.kernel.session_records import (
     NewSession,
     Opening,
@@ -48,8 +48,6 @@ async def create(sessions: "Sessions", params: NewSession) -> SessionInfo:
     if isinstance(place, ContainerPlace):
         if params.run_in_proot:
             raise refused("PRoot cannot be selected for a container session")
-        if params.workspace != "worktree":
-            raise refused("a container session needs a separate Git worktree")
         try:
             await place.check()
         except PlaceError as error:
@@ -63,6 +61,8 @@ async def create(sessions: "Sessions", params: NewSession) -> SessionInfo:
     host = worktree_host(place)
     # Only the full path is kept, taken from the place's home as its agent's terminal takes it.
     folder = await resolved(host, params.folder, place=place.id)
+    if isinstance(place, ContainerPlace) and params.workspace == "folder":
+        folder = await plain_folder(sessions, host, folder)
     params = params.model_copy(update={"folder": folder})
     id = uuid4().hex
     worktree = await session_records.plan_worktree(params, host, id)

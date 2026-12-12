@@ -5,7 +5,7 @@ import logging
 from collections.abc import AsyncIterator, Awaitable, Callable, Collection, Mapping, Sequence
 from contextlib import AbstractAsyncContextManager, suppress
 from dataclasses import dataclass
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import override
 
 import anyio
@@ -94,32 +94,46 @@ class ContainerPlace(Place):
         return ContainerGit(self.data() / "sessions" / session, tree)
 
     async def acquire(
-        self, session: str, git: ContainerGit, tasks: TaskGroup, notice: GitNotice, *, launch: bool
+        self,
+        session: str,
+        work: ContainerGit | PurePath,
+        tasks: TaskGroup,
+        notice: GitNotice,
+        *,
+        launch: bool,
     ) -> ContainerWorker | None:
+        """The session's worker: in the worktree `work` holds, or in the plain folder `work`."""
         async with self.lock:
             if active := self.active.get(session):
                 return active.worker
             runtime = self.runtime(session)
             if await runtime.find("container") is None and not launch:
                 return None
-            await anyio.Path(git.state.parent).mkdir(parents=True, exist_ok=True)
-            worker: ContainerWorker = await tasks.start(self.follow_session, runtime, git, notice)
+            if isinstance(work, ContainerGit):
+                await anyio.Path(work.state.parent).mkdir(parents=True, exist_ok=True)
+            worker: ContainerWorker = await tasks.start(self.follow_session, runtime, work, notice)
             return worker
 
     async def follow_session(
         self,
         runtime: SessionContainer,
-        git: ContainerGit,
+        work: ContainerGit | PurePath,
         notice: GitNotice,
         *,
         task_status: TaskStatus[ContainerWorker],
     ) -> None:
         worker = None
         stopped = anyio.Event()
+        if isinstance(work, ContainerGit):
+            folder = work.worktree.path
+            opened = runtime.open_worktree(self.image(), work, notice)
+        else:
+            folder = str(work)
+            opened = runtime.open_folder(self.image(), work)
         try:
             with anyio.CancelScope() as scope:
-                async with runtime.open_worktree(self.image(), git, notice) as container:
-                    worker = ContainerWorker(container, git.worktree.path, place=self.id)
+                async with opened as container:
+                    worker = ContainerWorker(container, folder, place=self.id)
                     self.active[runtime.session] = Active(worker, scope, stopped)
                     task_status.started(worker)
                     await anyio.sleep_forever()
@@ -132,10 +146,12 @@ class ContainerPlace(Place):
                     self.active.pop(runtime.session, None)
                     stopped.set()
 
-    async def release(self, session: str, tree: Worktree, notice: GitNotice) -> None:
+    async def release(self, session: str, tree: Worktree | None, notice: GitNotice) -> None:
         async with self.lock:
             await self.detach(session)
             await self.runtime(session).remove()
+            if tree is None:
+                return
             git = self.git(session, tree)
             if git.outbox.is_dir():
                 await anyio.to_thread.run_sync(git.drain)

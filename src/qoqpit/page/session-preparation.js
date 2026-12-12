@@ -93,16 +93,16 @@ export function placeChoices(places) {
   }));
 }
 
+// Says whether the chosen place is a container one. There a session works in a worktree of a
+// Git repository and in any other folder as it is: the choice follows the folder, so only
+// what is chosen is offered.
 export function applyPlaceWorkspace(places, form) {
   const { workspace, place, runInProot } = form.elements;
-  const required = places?.some((choice) => choice.id === place.value && choice.worktreeOnly) ?? false;
-  workspace.options[0].disabled = required;
-  form.querySelector('.proot-option').hidden = required;
-  if (required) {
-    workspace.value = 'worktree';
-    runInProot.checked = false;
-  }
-  return required;
+  const isolated = places?.some((choice) => choice.id === place.value && choice.worktreeOnly) ?? false;
+  for (const option of workspace.options) option.disabled = isolated && option.value !== workspace.value;
+  form.querySelector('.proot-option').hidden = isolated;
+  if (isolated) runInProot.checked = false;
+  return isolated;
 }
 
 export function fill(select, choices) {

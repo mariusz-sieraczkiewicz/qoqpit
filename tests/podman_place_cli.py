@@ -14,15 +14,15 @@ def exec_worker(folder: Path, args: list[str], container: dict[str, Any]) -> Non
     mounts = {mount["Destination"]: mount["Source"] for mount in container["Mounts"]}
     home = folder / container["Id"]
     home.mkdir(exist_ok=True)
-    env = os.environ | {
-        "HOME": str(home),
-        "XDG_DATA_HOME": str(home / ".local/share"),
-        "GIT_DIR": mounts["/run/qoqpit-git/git"],
-        "GIT_WORK_TREE": args[-1],
-        "GIT_CONFIG_COUNT": "1",
-        "GIT_CONFIG_KEY_0": "core.hooksPath",
-        "GIT_CONFIG_VALUE_0": str(Path(mounts["/run/qoqpit-git/receipts"]) / "hooks"),
-    }
+    env = os.environ | {"HOME": str(home), "XDG_DATA_HOME": str(home / ".local/share")}
+    if "/run/qoqpit-git/git" in mounts:  # a plain folder's session has no Git mounts
+        env |= {
+            "GIT_DIR": mounts["/run/qoqpit-git/git"],
+            "GIT_WORK_TREE": args[-1],
+            "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "core.hooksPath",
+            "GIT_CONFIG_VALUE_0": str(Path(mounts["/run/qoqpit-git/receipts"]) / "hooks"),
+        }
     os.execvpe(args[0], args, env)  # noqa: S606 - Run the test worker with the supplied arguments.
 
 

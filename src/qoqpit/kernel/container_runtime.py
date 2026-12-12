@@ -6,7 +6,7 @@ from collections.abc import AsyncIterator, Sequence
 from collections.abc import Set as AbstractSet
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
-from pathlib import PurePath
+from pathlib import Path, PurePath
 from typing import Literal
 
 import anyio
@@ -74,17 +74,27 @@ class SessionContainer:
     ) -> AsyncIterator[str]:
         """Start or reopen the session container and follow its pending Git updates."""
         await anyio.to_thread.run_sync(git.prepare)
-        container = await self.find("container")
-        if container is None:
-            container = await self.create(image, PurePath(git.worktree.path), git.mounts())
-        else:
-            await verify_mounts(container, git.mounts())
+        folder = PurePath(git.worktree.path)
+        container = await self.ensure(image, folder, git.mounts())
         async with anyio.create_task_group() as tasks:
             tasks.start_soon(git.watch, notice)
             try:
                 yield container
             finally:
                 tasks.cancel_scope.cancel()
+
+    @asynccontextmanager
+    async def open_folder(self, image: str, folder: PurePath) -> AsyncIterator[str]:
+        """Start or reopen the session container of a plain folder, the only one it gets."""
+        yield await self.ensure(image, folder, [Bind(Path(folder), folder)])
+
+    async def ensure(self, image: str, folder: PurePath, mounts: Sequence[Bind]) -> str:
+        """The session's container: a new one, or the one it has with exactly these mounts."""
+        container = await self.find("container")
+        if container is None:
+            return await self.create(image, folder, mounts)
+        await verify_mounts(container, mounts)
+        return container
 
     async def create(self, image: str, folder: PurePath, mounts: Sequence[Bind]) -> str:
         await require_image(image)

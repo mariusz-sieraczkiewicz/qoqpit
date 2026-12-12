@@ -153,9 +153,7 @@ export class SessionCreation {
     this.creating = true;
     try {
       await sidebar.submit(dialog, form, async () => {
-        if (values !== null && applyPlaceWorkspace(sidebar.places, form)) {
-          values.workspace = 'worktree';
-        } else if (values !== null && !this.workspaceChosen) {
+        if (values !== null && (applyPlaceWorkspace(sidebar.places, form) || !this.workspaceChosen)) {
           values.workspace = await this.workspaceFor(values) ? 'worktree' : 'folder';
         }
         if (!dialog.open || opening !== this.opening) return null;
@@ -233,9 +231,11 @@ export class SessionCreation {
   async loadWorkspace() {
     const { form } = this;
     const { workspace, place, folder } = form.elements;
-    if (applyPlaceWorkspace(this.sidebar.places, form) || this.workspaceChosen) return this.start.show();
+    const isolated = applyPlaceWorkspace(this.sidebar.places, form);
+    if (this.workspaceChosen && !isolated) return this.start.show();
     if (!place.value || !folder.value.trim()) {
       workspace.value = 'folder';
+      applyPlaceWorkspace(this.sidebar.places, form);
       return this.start.show();
     }
     const typed = { place: place.value, folder: folder.value, pickedFolder: this.folders.selection() };
@@ -244,8 +244,10 @@ export class SessionCreation {
     const current = this.preparation.watch('workspace', this.dialog, place.value);
     try {
       const { worktree, folder: full } = await request;
-      if (!this.workspaceChosen && this.workspaceReading === reading && !applyPlaceWorkspace(this.sidebar.places, form)) {
+      const follows = applyPlaceWorkspace(this.sidebar.places, form) || !this.workspaceChosen;
+      if (this.workspaceReading === reading && follows) {
         workspace.value = worktree ? 'worktree' : 'folder';
+        applyPlaceWorkspace(this.sidebar.places, form);
         showFolderHelp(form, typed.pickedFolder ?? typed.folder, full);
         this.start.show();
       }
