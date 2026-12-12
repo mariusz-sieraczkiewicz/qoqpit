@@ -31,6 +31,13 @@ place's **Container image** setting chooses its image from those installed in
 Podman.
 The general **Carry credentials to other computers** setting also applies to the container.
 
+A container reaches the internet, but not this computer: under every address the computer has
+for it, its network leads nowhere. So no program on the computer answers from inside, Qoqpit's
+own API and a local model server among them. A session's commands, such as the message command,
+work all the same: the kernel reads what they leave in the container. A container that can
+still reach the computer, one made before this or before the computer got a new address, is
+moved to a closed network when Qoqpit next takes it up; what runs in it keeps running.
+
 To use another image beside the default one, add a place with **New place** in the sidebar's
 Places section, choose **Container**, and enter a name and an installed image. Qoqpit keeps it
 in the `container-place.places` setting, which Settings does not show, and lists it as a place

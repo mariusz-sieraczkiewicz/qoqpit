@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from tests.podman_session_cli import create
+from tests.podman_session_cli import create, routes
 
 
 def exec_worker(folder: Path, args: list[str], container: dict[str, Any]) -> None:
@@ -40,7 +40,7 @@ def operate(args: list[str], resources: dict[str, Any]) -> int:
     if action == "create":
         if kind == "network":
             name = options[-1]
-            items[name] = {"id": "b" * 64, "labels": labels(options)}
+            items[name] = {"id": "b" * 64, "labels": labels(options), "routes": routes(options)}
         else:
             name = next(arg.removeprefix("--name=") for arg in options if arg.startswith("--name="))
             items[name] = create(options, labels(options))

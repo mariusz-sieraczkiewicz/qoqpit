@@ -4,6 +4,7 @@
 import json
 import os
 import shutil
+import socket
 import sys
 from pathlib import Path
 from uuid import uuid4
@@ -57,6 +58,43 @@ async def test_real_rootless_podman_session_runtime(tmp_path: Path) -> None:
             await session.remove()
     assert await session.find("container") is None
     assert await session.find("network") is None
+
+
+@pytest.mark.anyio
+async def test_real_rootless_podman_session_cannot_reach_this_computer(tmp_path: Path) -> None:
+    await require_real_podman()
+    session = SessionContainer(uuid4().hex, "closed")
+    with socket.create_server(("127.0.0.1", 0)) as listener:
+        container = await session.create(DEFAULT_IMAGE, tmp_path, [Bind(tmp_path, tmp_path)])
+        worker = ContainerWorker(container, str(tmp_path))
+        try:
+            probe = await worker.run(
+                [
+                    "python3",
+                    "-I",
+                    "-c",
+                    (
+                        "import socket, sys\n"
+                        "for host in sys.argv[2:]:\n"
+                        "    try:\n"
+                        "        socket.create_connection((host, int(sys.argv[1])), 1).close()\n"
+                        "        print(host)\n"
+                        "    except OSError:\n"
+                        "        pass\n"
+                    ),
+                    str(listener.getsockname()[1]),
+                    "host.containers.internal",
+                    "192.168.127.254",
+                    "169.254.1.2",
+                ],
+                20,
+            )
+            assert (probe.exit_code, probe.stdout.strip()) == (0, b"")
+        finally:
+            try:
+                await worker.close()
+            finally:
+                await session.remove()
 
 
 async def require_real_podman() -> None:

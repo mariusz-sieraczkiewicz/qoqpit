@@ -108,12 +108,26 @@ def create(options: list[str], labels: dict[str, str]) -> dict[str, Any]:
     return {"Id": "a" * 64, "Config": {"Labels": labels}, "Mounts": mounts}
 
 
+def routes(options: list[str]) -> list[dict[str, str]]:
+    pairs = (arg.removeprefix("--route=").split(",") for arg in options if arg[:8] == "--route=")
+    return [{"destination": destination, "gateway": gateway} for destination, gateway in pairs]
+
+
+def change_network(
+    action: str, options: list[str], resources: dict[str, Any], labels: dict[str, str]
+) -> None:
+    if action == "create":
+        assert has_labels(options, labels)
+        resources["network"] = {"id": "b" * 64, "labels": labels, "routes": routes(options)}
+    else:
+        assert {"network", "container"} <= resources.keys()
+
+
 def operate(args: list[str], resources: dict[str, Any]) -> int:
     labels = {"io.qoqpit.owner": "owner", "io.qoqpit.session": "example"}
     match args:
-        case ["network", "create", *options]:
-            assert has_labels(options, labels)
-            resources["network"] = {"id": "b" * 64, "labels": labels}
+        case ["network", "create" | "disconnect" | "connect" as action, *options]:
+            change_network(action, options, resources, labels)
         case ["--default-mounts-file=/dev/null", "container", "create", *options]:
             resources["container"] = create(options, labels)
             sys.stdout.write("a" * 64 + "\n")

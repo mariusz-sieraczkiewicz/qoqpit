@@ -97,6 +97,30 @@ async def test_on_a_podman_machine_the_session_is_made_without_the_local_engines
 
 
 @pytest.mark.anyio
+async def test_a_container_that_can_reach_this_computer_is_moved_to_a_closed_network(
+    stand_in: Path,
+) -> None:
+    session = SessionContainer("owner", "example")
+    await session.create(DEFAULT_IMAGE, stand_in, [Bind(stand_in, stand_in)])
+    file = stand_in / "resources"
+    made = json.loads(file.read_text())
+    closed = made["network"]["routes"]
+    assert {"192.168.127.0/24", "169.254.0.0/16"} <= {route["destination"] for route in closed}
+    assert all(route["gateway"].endswith(".254") for route in closed)
+
+    del made["network"]["routes"]  # as a network made before they were closed
+    file.write_text(json.dumps(made))
+    (stand_in / "commands").write_text("")
+    for _ in range(2):  # the second time there is nothing left to close
+        await session.ensure(DEFAULT_IMAGE, stand_in, [Bind(stand_in, stand_in)])
+    assert json.loads(file.read_text())["network"]["routes"] == closed
+    commands = [json.loads(line) for line in (stand_in / "commands").read_text().splitlines()]
+    moves = [c[1] for c in commands if c[0] == "network" and c[1] not in ("exists", "inspect")]
+    assert moves == ["disconnect", "rm", "create", "connect"]
+    await session.remove()
+
+
+@pytest.mark.anyio
 async def test_cleans_partial_create(stand_in: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("STAND_IN_FAIL_START", "1")
     session = SessionContainer("owner", "example")

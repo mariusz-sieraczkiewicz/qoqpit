@@ -13,6 +13,7 @@ import anyio
 
 from qoqpit.kernel.container_git import ContainerGit, GitNotice
 from qoqpit.kernel.container_mounts import Bind
+from qoqpit.kernel.container_network import close_network, create_network
 from qoqpit.kernel.places import PlaceError, TerminalExistsError
 from qoqpit.kernel.podman_runtime import local_only, podman_call, require_image
 
@@ -89,11 +90,14 @@ class SessionContainer:
         yield await self.ensure(image, folder, [Bind(Path(folder), folder)])
 
     async def ensure(self, image: str, folder: PurePath, mounts: Sequence[Bind]) -> str:
-        """The session's container: a new one, or the one it has with exactly these mounts."""
+        """The session's container: a new one, or the one it has with exactly these mounts,
+        closed off from this computer."""
         container = await self.find("container")
         if container is None:
             return await self.create(image, folder, mounts)
         await verify_mounts(container, mounts)
+        network = await self.find("network")
+        await close_network(self.name, network, container, self._label_options())
         return container
 
     async def create(self, image: str, folder: PurePath, mounts: Sequence[Bind]) -> str:
@@ -102,17 +106,7 @@ class SessionContainer:
         if await self.find("container") is not None or await self.find("network") is not None:
             raise TerminalExistsError(self.session)
         with anyio.CancelScope(shield=True):
-            network = await podman_call(
-                "network",
-                "create",
-                "--driver=bridge",
-                "--opt=isolate=true",
-                *self._label_options(),
-                "--",
-                self.name,
-            )
-            if network.returncode != 0:
-                raise PlaceError("Podman could not create the session's isolated network.")
+            await create_network(self.name, self._label_options())
             try:
                 container = await self._create(image, folder, options)
                 await verify_mounts(container, mounts)
