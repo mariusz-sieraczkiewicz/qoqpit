@@ -1780,6 +1780,37 @@
         "title": "CopyStatus",
         "type": "object"
       },
+      "Cpu": {
+        "additionalProperties": false,
+        "properties": {
+          "busy": {
+            "title": "Busy",
+            "type": "number"
+          },
+          "cores": {
+            "title": "Cores",
+            "type": "integer"
+          },
+          "load": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Load"
+          }
+        },
+        "required": [
+          "busy",
+          "cores"
+        ],
+        "title": "Cpu",
+        "type": "object"
+      },
       "CreatePlace": {
         "additionalProperties": false,
         "properties": {
@@ -5892,6 +5923,25 @@
         "title": "RemoveWaiting",
         "type": "object"
       },
+      "RestartStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "needed": {
+            "title": "Needed",
+            "type": "boolean"
+          },
+          "possible": {
+            "title": "Possible",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "needed",
+          "possible"
+        ],
+        "title": "RestartStatus",
+        "type": "object"
+      },
       "RunCommand": {
         "additionalProperties": false,
         "properties": {
@@ -6503,6 +6553,18 @@
             ],
             "default": null,
             "title": "Reason"
+          },
+          "resolvedModel": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Resolvedmodel"
           },
           "resumeRefused": {
             "anyOf": [
@@ -7576,6 +7638,29 @@
             "default": null,
             "title": "At"
           },
+          "cpu": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Cpu"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "cpuDetail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Cpudetail"
+          },
           "disk": {
             "anyOf": [
               {
@@ -7777,6 +7862,62 @@
           "id"
         ],
         "title": "SideChatOf",
+        "type": "object"
+      },
+      "SkillInfo": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          },
+          "plugin": {
+            "title": "Plugin",
+            "type": "string"
+          },
+          "setting": {
+            "title": "Setting",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "description",
+          "plugin",
+          "setting",
+          "on"
+        ],
+        "title": "SkillInfo",
+        "type": "object"
+      },
+      "SkillList": {
+        "additionalProperties": false,
+        "properties": {
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillInfo"
+            },
+            "title": "Skills",
+            "type": "array"
+          }
+        },
+        "required": [
+          "skills"
+        ],
+        "title": "SkillList",
         "type": "object"
       },
       "Sleep": {
@@ -11477,6 +11618,30 @@
       "summary": "What needs the person's attention: plugins that failed to load, places that cannot be reached while their machine runs, a failed backup, the broken lines of the set-up checklist's harnesses and plugins, and the warnings plugins give, each with the Settings page that shows it."
     },
     {
+      "name": "kernel.restart.run",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/NoParams"
+        }
+      },
+      "summary": "Start the kernel again with the code on disk, keeping its address, data and sessions; refused when that code does not load."
+    },
+    {
+      "name": "kernel.restart.status",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/RestartStatus"
+        }
+      },
+      "summary": "Whether the kernel's code changed since it started, so a restart would load it."
+    },
+    {
       "name": "kernel.screens.list",
       "paramStructure": "by-name",
       "params": [],
@@ -13492,6 +13657,18 @@
       "summary": "Have the side chat `id` write a complete summary of what was settled in it and, once written, give it to its session's agent as one message from the side chat."
     },
     {
+      "name": "kernel.skills.list",
+      "paramStructure": "by-name",
+      "params": [],
+      "result": {
+        "name": "result",
+        "schema": {
+          "$ref": "#/components/schemas/SkillList"
+        }
+      },
+      "summary": "Every skill the plugins give, whether a new session is given it and the setting that turns it on or off."
+    },
+    {
       "name": "kernel.subscribe",
       "paramStructure": "by-name",
       "params": [
@@ -14253,7 +14430,7 @@
           "$ref": "#/components/schemas/PlaceFiguresList"
         }
       },
-      "summary": "The figures of every place at the last round: its disk and memory, when they were read, when the disk fills as far as that can be told, and why a place was not measured then, with the warnings near the limits of the settings and the details in words."
+      "summary": "The figures of every place at the last round: its disk, memory and processor, when they were read, when the disk fills as far as that can be told, and why a place was not measured then, with the warnings near the limits of the settings and the details in words."
     },
     {
       "name": "rpc.discover",

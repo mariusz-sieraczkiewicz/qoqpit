@@ -14,6 +14,7 @@ from qoqpit.kernel.api.table import RpcError
 from qoqpit.kernel.core import Kernel
 from qoqpit.kernel.harnesses import HARNESSES, Capabilities
 from qoqpit.kernel.places import PLACES
+from qoqpit.kernel.skills import SKILLS
 from qoqpit.testing.fake_harness import FakeHarness
 from qoqpit.testing.places import FakePlace
 
@@ -23,13 +24,17 @@ CHANGED = "kernel.sessions.changed"
 
 @asynccontextmanager
 async def running(
-    data: Path | None, harness: FakeHarness, place: FakePlace
+    data: Path | None, harness: FakeHarness, place: FakePlace, *, skills: bool = False
 ) -> AsyncIterator[Kernel]:
-    """A kernel with the test's harness and place, running until the context ends."""
+    """A kernel with the test's harness and place, running until the context ends; without
+    the built-in skills unless asked for, so that a session starts with its kind alone."""
     kernel = Kernel(data)
     kernel.contributions.add(HARNESSES, "test", harness)
     kernel.contributions.add(PLACES, "test", place)
     async with kernel.running():
+        if not skills:
+            for id in kernel.contributions.of(SKILLS):
+                kernel.contributions.remove(SKILLS, id)
         yield kernel
 
 

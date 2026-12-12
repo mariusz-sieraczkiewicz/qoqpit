@@ -181,8 +181,8 @@ class SessionRecord(Record):
     place: str
     kind: str | None = None
     kind_version: str | None = None
-    """The version of the kind's instructions the session started with; None in a
-    record kept before versions were."""
+    """The version of the instructions and files of its kind and skills it started with;
+    None with neither, or in a record kept before versions were."""
     command_instructions: str | None = None
     """The guidance for installed commands that was appended at creation."""
     folder: str
@@ -471,9 +471,9 @@ class SessionInstructions(ApiModel):
     kind: str | None
     version: str | None
     text: str | None
-    """The instructions the session started with; None without a kind."""
+    """The instructions the session started with; None without a kind or skills."""
     files: list[str]
-    """The paths of the kind's reference material it started with."""
+    """The paths of the reference material it started with, its skills' included."""
 
 
 async def plan_worktree(params: NewSession, place: Place, id: str) -> Worktree | None:

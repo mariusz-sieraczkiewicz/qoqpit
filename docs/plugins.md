@@ -1,6 +1,6 @@
 # Writing a plugin
 
-A plugin adds to Qoqpit without changing the kernel. This guide shows the kinds of contribution delivered so far: **kinds of agents**, given in both ways a plugin can give things, by files and by Python code, **places of work**, **model sources**, **indicators**, **warnings** and **lines of the set-up checklist**, given by code, and **screens**, given by files. It is all you need to read, except for a harness, which has a guide of its own: [Writing a harness plugin](harnesses.md).
+A plugin adds to Qoqpit without changing the kernel. This guide shows the kinds of contribution delivered so far: **kinds of agents**, given in both ways a plugin can give things, by files and by Python code, **skills**, given by files, **places of work**, **model sources**, **indicators**, **warnings** and **lines of the set-up checklist**, given by code, and **screens**, given by files. It is all you need to read, except for a harness, which has a guide of its own: [Writing a harness plugin](harnesses.md).
 
 ## Where plugins live
 
@@ -60,6 +60,17 @@ most serious first, and say plainly when you found none.
 ```
 
 The built-in plugin `basic-agents` gives three kinds this way and names them with `files = ["agents/*.md", "agents/*/AGENT.md"]`: `general`, in one file, `helpful-assistant`, named Helpful assistant, a folder whose `AGENT.md` points to its reference file `reporting.md`, and `qoqpit-engineer`, named Qoqpit engineer, which looks after Qoqpit itself. Roles belong to the application built on Qoqpit, not to Qoqpit, so copy the Helpful assistant to write an application's own roles in its plugin.
+
+## A skill, by files
+
+A skill tells any agent how to do one particular piece of work, whatever its kind. It is a folder whose name is its id, holding a `SKILL.md` and the files it uses beside it. `SKILL.md` has a front matter with `name`, the same as the folder's, and `description`, one line saying what the skill does and when to use it; its body is the instructions, which name the skill's files by their place in its folder. A plugin names its skills under `contributes`:
+
+```toml
+[contributes.skills]
+files = ["skills/*/SKILL.md"]
+```
+
+Each skill gets a switch on its plugin's page of the settings, the setting `<plugin id>.skill.<id>` in camel case, on by default, and `kernel.skills.list` lists the skills with their state. A new session, of any kind or of none, is handed the files of every skill turned on under `skills/<id>/` of its reference material, and its instructions end with a short guide that names each one with its description and the path of its `SKILL.md`. A skill turned off is neither named nor handed. A change applies to new conversations: a resumed one keeps the skills it started with, the way it keeps its kind's instructions. The built-in plugin `skills` gives `task-register` and `mockups` this way.
 
 ## A kind of agent, by Python code
 
@@ -611,6 +622,10 @@ class TestStandupAgent(AgentKindContract):
 ```
 
 The suite checks the contract only. In this repository, `uv run pytest tests/contracts` runs it for every implementation.
+
+## Testing a skill
+
+Every skill passes the same contract suite: name it in a subclass of `SkillContract`, from `qoqpit.testing.skills`, with a fixture `skill` that returns it, as for a kind of agent above.
 
 ## Testing a voice engine
 

@@ -94,22 +94,27 @@ def version(instructions: str, files: Mapping[str, bytes]) -> str:
     return hashlib.sha256(content).hexdigest()
 
 
-def _front_matter(path: Path, lines: list[str]) -> tuple[dict[str, str], str]:
+def front_matter(
+    path: Path, lines: list[str], names: tuple[str, ...] = FIELDS
+) -> tuple[dict[str, str], str]:
+    """The fields of the front matter between `---` lines, each one of `names`, and the text
+    after it."""
     if not lines or lines[0].strip() != "---" or "---" not in (s.strip() for s in lines[1:]):
         raise ValueError(f"{path}: no front matter between --- lines")
     end = next(i for i, line in enumerate(lines[1:], 1) if line.strip() == "---")
     fields: dict[str, str] = {}
     for line in lines[1:end]:
         key, colon, value = line.partition(":")
-        if not colon or key.strip() not in FIELDS:
-            raise ValueError(f"{path}: the front matter takes only {', '.join(FIELDS)}")
+        if not colon or key.strip() not in names:
+            raise ValueError(f"{path}: the front matter takes only {', '.join(names)}")
         fields[key.strip()] = value.strip()
     return fields, "\n".join(lines[end + 1 :]).strip()
 
 
-def _reference(path: Path) -> dict[str, bytes]:
-    """The files beside a kind's `AGENT.md`, hidden ones left out, by relative path; read
-    only up to what is left of `REFERENCE_LIMIT`, and refused as soon as it is passed."""
+def reference_files(path: Path) -> dict[str, bytes]:
+    """The files of the folder of `path`, a kind's `AGENT.md` or a skill's `SKILL.md`, but an
+    `AGENT.md` and hidden ones, by relative path; read only up to what is left of
+    `REFERENCE_LIMIT`, and refused as soon as it is passed."""
     folder = path.parent.resolve()
     files: dict[str, bytes] = {}
     left = REFERENCE_LIMIT
@@ -155,7 +160,7 @@ class MarkdownAgentKind:
             lines = path.read_text(encoding="utf-8").splitlines()
         except (OSError, UnicodeDecodeError) as error:
             raise ValueError(f"{path}: {error}") from None
-        fields, text = _front_matter(path, lines)
+        fields, text = front_matter(path, lines)
         in_folder = path.name == FOLDER_FILE
         id = fields.get("id") or (path.parent.name if in_folder else path.stem)
         if not ID.fullmatch(id):
@@ -177,7 +182,7 @@ class MarkdownAgentKind:
             fields.get("description", ""),
             fields.get("use", ""),
             harness,
-            _reference(path) if in_folder else {},
+            reference_files(path) if in_folder else {},
             icon,
             fields.get("start") or None,
         )

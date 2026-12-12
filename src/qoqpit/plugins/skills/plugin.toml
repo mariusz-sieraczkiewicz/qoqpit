@@ -1,0 +1,8 @@
+id = "skills"
+name = "Skills"
+version = "0.1.0"
+api = "v1"
+description = "How to do particular work, given to every agent: a task register and screen mockups. Turn each off here to leave it out of new conversations."
+
+[contributes.skills]
+files = ["skills/*/SKILL.md"]

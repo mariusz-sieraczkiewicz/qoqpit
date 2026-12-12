@@ -40,7 +40,7 @@ async def create(sessions: "Sessions", params: NewSession) -> SessionInfo:
     operation = params.operation()
     if previous := repeated(sessions, operation):
         return previous
-    snapshot = None if params.kind is None else await sessions.kinds.take(params.kind)
+    snapshot = await sessions.kinds.take(params.kind)
     kind_harness = snapshot.harness if snapshot else None
     harness, place, choice = await sessions.sources.for_creation(params, kind_harness)
     if params.trust_workspace and not harness.capabilities.workspace_trust_on_start:

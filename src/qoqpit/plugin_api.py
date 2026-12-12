@@ -153,6 +153,7 @@ from qoqpit.kernel.screens import SCREENS, Screen
 from qoqpit.kernel.setting_lists import ItemField, SettingList
 from qoqpit.kernel.settings import CheckResult, OfferedValue, OfferedValues, Setting
 from qoqpit.kernel.setup_lines import SETUP, SetupButton, SetupLine, SetupSource
+from qoqpit.kernel.skills import SKILLS, Skill
 from qoqpit.kernel.ssh_bootstrap import SshPreparation
 from qoqpit.kernel.ssh_place import SSH_OPTIONS, SshEndpoint, SshPlace, ssh_identity, ssh_worker
 from qoqpit.kernel.start_choices import PermissionMode, Start, StartChoices
@@ -197,6 +198,7 @@ __all__ = [
     "RIGHT",
     "SCREENS",
     "SETUP",
+    "SKILLS",
     "SSH_OPTIONS",
     "UP",
     "VOICE_ENGINES",
@@ -329,6 +331,7 @@ __all__ = [
     "SharedTmux",
     "SideWork",
     "SideWorkSession",
+    "Skill",
     "SourceCheck",
     "SourceLaunch",
     "SshEndpoint",

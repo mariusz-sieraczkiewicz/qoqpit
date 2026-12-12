@@ -82,6 +82,8 @@ from qoqpit.kernel.sessions import REMOVED as SESSION_REMOVED
 from qoqpit.kernel.sessions import Sessions
 from qoqpit.kernel.settings import Device, Setting, SettingChanged, SettingInfo, Settings
 from qoqpit.kernel.side_work import following
+from qoqpit.kernel.skill_list import Skills
+from qoqpit.kernel.skill_list import declare as declare_skills
 from qoqpit.kernel.sleep_methods import declare as declare_sleep
 from qoqpit.kernel.status_methods import declare as declare_status
 from qoqpit.kernel.terminals import CHANGED, RESIZED, Terminals
@@ -190,7 +192,8 @@ class Kernel:
             measured=self._measured,
         )
         writer = self.data_writer
-        kinds = SessionKinds(data, self.agent_kinds, writer)
+        self.skills = Skills(self.contributions, self.settings)
+        kinds = SessionKinds(data, self.agent_kinds, self.skills, writer)
         self.terminals = Terminals(
             self.contributions,
             lambda change: self.events.publish(CHANGED, change),
@@ -322,6 +325,7 @@ class Kernel:
         self._declare_settings()
         declare_copies(self.table.namespace("kernel"), self.copies)
         declare_agent_kinds(self.table.namespace("kernel"), self.agent_kinds)
+        declare_skills(self.table.namespace("kernel"), self.skills)
         self._declare_harnesses()
         kernel = self.table.namespace("kernel")
         declare_places(kernel, self.contributions, self.sessions, lambda: self.places_live)

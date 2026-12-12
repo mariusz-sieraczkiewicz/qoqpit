@@ -57,6 +57,8 @@ One line per change, the person's gain first. Group them under Added, Changed an
 
 Hidden files are left out. A kind's reference material is at most 1 MB.
 
+Every new session, of a kind or of none, is also given the skills turned on in the settings, each under `skills/<id>/` of its reference material and named in a short guide after its instructions; [Writing a plugin](plugins.md#a-skill-by-files) describes them.
+
 ## When a file is wrong
 
 A file whose header cannot be read is listed with the state `failed` and the reason, such as a missing name or an unknown key, and every other kind works. A kind of yours whose id a plugin already gives, or another file of yours, fails the same way. Fix the file and it is read again.
@@ -65,7 +67,7 @@ A file whose header cannot be read is listed with the state `failed` and the rea
 
 `kernel.sessions.create` takes `kind`, the kind's id; the page's New session form offers the kinds ready to start under Kind of agent, after None, each with its icon and its description, and choosing a kind that names its harness chooses that agent, which the person may change again. The form's First message is `kernel.sessions.create`'s `message`, given to the agent once it runs. The harness may be left out when the kind names one; a harness named in the call wins. The instructions reach the agent through its harness, each harness in its own way, and the kind's files are handed to the session's place, wherever the agent runs: a folder of the place holding the instructions as `instructions.md` and the reference material under `reference/`.
 
-A session keeps the kind it started in and the version of its instructions. When the kind's file changes later, a resumed session still starts with the instructions and the reference material it started with; `kernel.sessions.instructions` shows them. A new session takes the kind as it is now.
+A session keeps the kind it started in and the version of its instructions, its skills' included. When the kind's file or the skills change later, a resumed session still starts with the instructions and the reference material it started with; `kernel.sessions.instructions` shows them. A new session takes the kind as it is now.
 
 Qoqpit appends a short guide to the launch instructions for each of `qoqpit-note`, `qoqpit-message` and `qoqpit-page` that it installs for the session: all three in the local place, `qoqpit-message` and `qoqpit-page` in an SSH, Ona or container place, where they reach Qoqpit through the place's own connection. Authors can leave the command descriptions to Qoqpit. A session always resumes with the guidance it started with. Start a new session to get the message guide if the earlier session started before it was added. The session and kind instructions API methods show the kind's text.
 

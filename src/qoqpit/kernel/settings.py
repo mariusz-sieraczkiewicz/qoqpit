@@ -279,8 +279,12 @@ class Settings:
         """Drop the owner's declarations and watchers, as when a plugin is disabled; its
         stored values stay for when it is declared again."""
         for key in [key for key, setting in self.declared.items() if setting.owner == owner]:
-            del self.declared[key]
-            self._watchers.pop(key, None)
+            self.withdraw(key)
+
+    def withdraw(self, key: str) -> None:
+        """Drop one declaration and its watchers; its stored value stays."""
+        self.declared.pop(key, None)
+        self._watchers.pop(key, None)
 
     def drop(self, *keys: str) -> None:
         """Forget the stored values of settings no longer declared, such as one a release

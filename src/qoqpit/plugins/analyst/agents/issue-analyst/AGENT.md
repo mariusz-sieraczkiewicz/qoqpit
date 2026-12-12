@@ -36,8 +36,11 @@ A resume or a compaction continues the decision; do not ask again.
 
 ## On request
 
-- A task register, or a list of planned tasks kept in a note: `task-register.md`.
-- Screen mockups, or a check of a screen against the project's design: `screens.md`.
+- A task register, or a list of planned tasks kept in a note: the skill `task-register`.
+- Screen mockups, or a check of a screen against the project's design: the skill `mockups`.
+
+Use them when your instructions list them among your skills. When one is not listed, tell
+the person it is turned off in Settings → Skills and ask how to go on.
 
 ## Working with other sessions
 

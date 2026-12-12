@@ -1,7 +1,9 @@
-"""What a session keeps of its kind of agent: the instructions and reference material it
-started with, kept by their version in `agent-kind-versions/` of the data directory, so
-that a resume gets them even after the kind's file changed or went, and handed to the
-session's place in a folder of their own, the launch `<session>-kind`.
+"""What a session keeps of its kind of agent and its skills: the instructions and reference
+material it started with, its kind's and those of the skills turned on (`skill_list.py`),
+kept by their version in `agent-kind-versions/` of the data directory, so that a resume
+gets them even after the kind's file or the skills changed or went, and handed to the
+session's place in a folder of their own, the launch `<session>-kind`. A session with no
+kind has a version too when it started with skills.
 
 Sessions keep the version from Task 11 on; a record kept before it has a kind and no
 version, and is resumed with its kind as it is then.
@@ -21,6 +23,7 @@ from qoqpit.kernel.data import DataWriter, read_json
 from qoqpit.kernel.harnesses import LaunchRequest
 from qoqpit.kernel.places import Place
 from qoqpit.kernel.session_records import SessionInstructions, SessionRecord
+from qoqpit.kernel.skill_list import Skills
 
 VERSIONS = "agent-kind-versions"
 INSTRUCTIONS = "instructions.md"
@@ -51,9 +54,10 @@ class KindContent(ApiModel):
 
 @dataclass(frozen=True)
 class KindSnapshot:
-    """A session's kind: its own id, and the content it starts with."""
+    """A session's kind, None for none, and the content it starts with, the skills'
+    included."""
 
-    kind: str
+    kind: str | None
     harness: str | None
     """The kind's harness when it was taken for a new session; None when read back."""
     content: KindContent
@@ -67,6 +71,7 @@ class KindSnapshot:
 class SessionKinds:
     data: Path | None
     kinds: AgentKinds
+    skills: Skills
     writer: DataWriter
     prepare_commands: Callable[
         [SessionRecord, Place], Awaitable[tuple[dict[str, str], str | None]]
@@ -83,31 +88,40 @@ class SessionKinds:
         kind = await self.kinds.ready(id)
         return kind.start if isinstance(kind, AgentKindStart) else None
 
-    async def take(self, id: str) -> KindSnapshot:
-        """The kind `id` as it is now; kept by its version once a session is launched in it."""
-        kind = await self.kinds.ready(id)
-        instructions, files = await kind.instructions(), dict(await kind.files())
+    async def take(self, id: str | None) -> KindSnapshot | None:
+        """The kind `id`, if any, as it is now, with the skills turned on; None with neither.
+        Kept by its version once a session is launched with it."""
+        guide, skills = await self.skills.material()
+        if id is None and not skills:
+            return None
+        harness, instructions, files = None, "", dict[str, bytes]()
+        if id is not None:
+            kind = await self.kinds.ready(id)
+            harness, instructions = kind.harness, await kind.instructions()
+            files = dict(await kind.files())
+        if skills:
+            instructions = "\n\n".join(filter(None, (instructions.rstrip(), guide)))
+            files.update(skills)
         content = KindContent(
             version=version(instructions, files),
             instructions=instructions,
             files={name: base64.b64encode(data).decode() for name, data in files.items()},
         )
-        return KindSnapshot(id, kind.harness, content)
+        return KindSnapshot(id, harness, content)
 
     async def started_with(self, record: SessionRecord) -> KindSnapshot | None:
         """The kind the session started in, at the version it started with; LookupError
         when that version is no longer kept."""
-        if record.kind is None:
-            return None
         if record.kind_version is None:
-            return await self.take(record.kind)
+            return None if record.kind is None else await self.take(record.kind)
         content = self._kept.get(record.kind_version)
         file = self._file(record.kind_version)
         if content is None and file is not None:
             kept = await anyio.to_thread.run_sync(read_json, file)
             content = KindContent.model_validate(kept, extra="allow") if kept else None
         if content is None:
-            raise LookupError(f"the instructions of {record.kind} it started with are gone")
+            started = "its skills" if record.kind is None else record.kind
+            raise LookupError(f"the instructions of {started} it started with are gone")
         self._kept[content.version] = content
         return KindSnapshot(record.kind, None, content)
 

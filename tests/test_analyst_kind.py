@@ -17,6 +17,7 @@ from tests.sessions import create, running
 pytestmark = pytest.mark.anyio
 
 FOLDER = BUILT_IN / "analyst" / "agents" / "issue-analyst"
+FLOW = BUILT_IN / "skills" / "skills" / "task-register" / "flow.py"
 
 
 async def test_the_analyst_is_offered_with_the_files_its_instructions_name() -> None:
@@ -37,7 +38,7 @@ def test_the_flow_chart_is_written_as_a_note_takes_it(tmp_path: Path) -> None:
     at = "2026-01-01T10:00:00+00:00"
     items.write_text(json.dumps({"1": [[at, at, None, None, None], [at, at, at, at, None]]}))
 
-    command = [sys.executable, str(FOLDER / "flow.py"), "--items", str(items), "1:Area"]
+    command = [sys.executable, str(FLOW), "--items", str(items), "1:Area"]
     written = subprocess.run(command, capture_output=True, text=True, check=True).stdout
 
     assert problems(written) == []
