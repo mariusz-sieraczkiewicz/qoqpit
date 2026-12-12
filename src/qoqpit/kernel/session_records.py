@@ -320,6 +320,7 @@ class SessionInfo(ApiModel):
     folder: str
     source: str
     model: str | None
+    resolved_model: str | None = None
     answered: str | None
     effort: str | None
     """The reasoning effort of the newest reply, else the one it started with; None where

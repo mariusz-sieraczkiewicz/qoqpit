@@ -8,7 +8,7 @@
 
 import { icon } from './icons.js';
 import { Menu } from './menu.js';
-import { effortName, modelLine, modelName } from './model-name.js';
+import { effortName, modelLine, modelName, shownModel } from './model-name.js';
 import { RUNNING, changeRows, outcomeLine, waitingLines } from './session-changes.js';
 
 const OWN = ['model', 'effort'];
@@ -16,7 +16,7 @@ export const APPLIES = 'Applies to this session from the next message.';
 
 // What the chip says: the model's name, else the harness's default, and the effort.
 export function chipWords(session) {
-  const id = session?.answered ?? session?.model ?? null;
+  const id = shownModel(session);
   return { name: modelName(id) ?? 'Default model', effort: effortName(session?.effort) };
 }
 

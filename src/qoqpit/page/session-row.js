@@ -4,7 +4,7 @@
 // actions (sidebar.js) take the place of the end on hover, focus and the chosen row. The
 // functions above `rowLine` hold its logic and know nothing of the page.
 
-import { modelName } from './model-name.js';
+import { modelName, shownModel } from './model-name.js';
 import { markFacts, markOf, sessionMark } from './session-mark.js';
 
 const STATES = {
@@ -71,7 +71,7 @@ export function describe(session, names) {
     pill: pillOf(session),
     at: session.active ?? null,
     reason: session.reason ?? null,
-    model: modelName(session.answered ?? session.model),
+    model: modelName(shownModel(session)),
     warning: session.warning ?? null,
     ended: session.state === 'ended',
   };

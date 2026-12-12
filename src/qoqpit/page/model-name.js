@@ -44,12 +44,17 @@ export function effortName(effort) {
   return effort ? EFFORTS[effort] ?? capital(effort) : '';
 }
 
-// What the header says of a session's model: the model of its newest reply, or the one
-// asked for before the first, with the effort its harness recorded for that reply, or the
+// The session's model: of its newest reply, else the full name of the one asked for, so that
+// its version is said before the first reply too.
+export function shownModel(session) {
+  return session?.answered ?? session?.resolvedModel ?? session?.model ?? null;
+}
+
+// What the header says of a session's model, with the effort its harness recorded for that reply, or the
 // one it started with; the raw id and any warning of another model having answered in
 // the tooltip. Null with neither a model nor an effort to name.
 export function modelLine(session) {
-  const id = session?.answered ?? session?.model ?? null;
+  const id = shownModel(session);
   if (id === null && session?.effort) return { text: `Default model · ${effortName(session.effort)}`, title: '', warning: false };
   if (id === null) return null;
   return {

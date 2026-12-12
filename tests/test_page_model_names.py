@@ -76,6 +76,7 @@ def test_the_header_names_the_newest_reply_s_model_with_its_effort_and_the_raw_i
                 { model: null, answered: 'gpt-6.2-sol', effort: 'xhigh' },
                 { model: 'claude-sonnet-5-5', answered: 'claude-opus-5-5', effort: null, warning },
                 { answered: 'stand-in-model', effort: 'none' },
+                { model: 'fable', resolvedModel: 'claude-fable-5-2', effort: 'high' },
             ].map(modelLine),
             efforts: ['low', 'medium', 'high', 'xhigh', 'max', 'minimal', null].map(effortName),
         };
@@ -94,6 +95,7 @@ def test_the_header_names_the_newest_reply_s_model_with_its_effort_and_the_raw_i
             "warning": True,
         },
         {"text": "stand-in-model · None", "title": "stand-in-model", "warning": False},
+        {"text": "Fable 5.2 · High", "title": "claude-fable-5-2", "warning": False},
     ]
     assert result["efforts"] == ["Low", "Medium", "High", "Extra high", "Max", "Minimal", ""]
 
