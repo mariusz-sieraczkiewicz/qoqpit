@@ -1,10 +1,10 @@
 """The voice conversation's figure in the page, against a kernel with the fake harness and
-stand-ins for the browser's listening and speaking: started from the talk button's popover in
-the place chosen there, docked, floating where the person drags it, or full over the window,
-each session keeping its own place, also after a reload; a narrow window always full; Space
-on the page doing what a tap on the figure does and Esc ending it; the figure's phase in
-words for a screen reader, its motion stopping for less motion; and the popover and the
-figure in the light and the dark theme, wide and narrow."""
+stand-ins for the browser's listening and speaking: started at once by the talk button,
+floating where none is kept, its place chosen in its own menu, docked, floating where the
+person drags it, or full over the window, each session keeping its own place, also after a
+reload; a narrow window always full; Space on the page doing what a tap on the figure does
+and Esc ending it; the figure's phase in words for a screen reader, its motion stopping for
+less motion; and the figure and its menu in the light and the dark theme, wide and narrow."""
 
 import os
 from pathlib import Path
@@ -26,13 +26,14 @@ WIDE: ViewportSize = {"width": 1440, "height": 900}
 NARROW: ViewportSize = {"width": 390, "height": 844}
 
 
-def start(page: Page, name: str, place: str | None = None) -> Locator:
+def start(page: Page, name: str) -> Locator:
     page.get_by_role("button", name="Talk to this session").click()
-    popover = page.get_by_role("dialog", name=f"Talk to {name}")
-    if place is not None:
-        popover.get_by_role("radiogroup", name="Figure").get_by_role("radio", name=place).click()
-    popover.get_by_role("button", name="Start talking").click()
     return page.get_by_role("group", name=f"Voice conversation with {name}")
+
+
+def figure_menu(page: Page, group: Locator) -> Locator:
+    group.get_by_role("button", name="Conversation menu").click()
+    return page.get_by_role("menu", name="Conversation")
 
 
 def box(locator: Locator) -> FloatRect:
@@ -41,7 +42,7 @@ def box(locator: Locator) -> FloatRect:
     return found
 
 
-def test_the_popover_chooses_the_place_and_each_session_keeps_its_own(
+def test_the_button_starts_floating_at_once_and_the_figure_s_menu_keeps_each_session_s_place(
     browser: Browser, tmp_path: Path
 ) -> None:
     with served(tmp_path / "data", free_port(), FakeHarness()) as kernel:
@@ -51,41 +52,36 @@ def test_the_popover_chooses_the_place_and_each_session_keeps_its_own(
         page = opened.page
         page.set_viewport_size(WIDE)
         choose(page, "Release notes")
-        talk = page.get_by_role("button", name="Talk to this session")
-        talk.click()
-        popover = page.get_by_role("dialog", name="Talk to Release notes")
-        places = popover.get_by_role("radiogroup", name="Figure")
-        expect(places.get_by_role("radio", name="Docked")).to_have_attribute("aria-checked", "true")
-        expect(popover).to_contain_text("Kept for this session. A narrow window always uses Full.")
-        expect(talk).to_have_attribute("aria-expanded", "true")
-        popover.get_by_role("button", name="Cancel").click()
-        expect(popover).to_be_hidden()
-        expect(talk).to_be_focused()
-        assert page.evaluate("window.__voice.listening().length") == 0
+        group = start(page, "Release notes")
+        expect(group).to_have_attribute("data-place", "floating")
+        expect(group.locator(".voice-orb")).to_be_focused()
+        menu = figure_menu(page, group)
+        expect(menu.get_by_role("menuitemradio", name="Floating")).to_have_attribute(
+            "aria-checked", "true"
+        )
+        expect(menu).to_contain_text("Kept for this session. A narrow window always uses Full.")
+        menu.get_by_role("menuitem", name="Docked").click()
+        expect(group).to_have_attribute("data-place", "docked")
+        expect(group.locator(".voice-orb")).to_be_focused()
+        page.keyboard.press("Escape")
+        expect(group).to_be_hidden()
 
         choose(page, "Docs refresh")
-        talk.click()
-        other = page.get_by_role("dialog", name="Talk to Docs refresh")
-        docked = other.get_by_role("radio", name="Docked")
-        expect(docked).to_have_attribute("aria-checked", "true")
-        docked.focus()
-        page.keyboard.press("ArrowRight")
-        page.keyboard.press("ArrowRight")
-        expect(other.get_by_role("radio", name="Full")).to_be_focused()
-        other.get_by_role("button", name="Start talking").click()
-        full = page.get_by_role("group", name="Voice conversation with Docs refresh")
+        full = start(page, "Docs refresh")
+        expect(full).to_have_attribute("data-place", "floating")
+        figure_menu(page, full).get_by_role("menuitem", name="Full").click()
         expect(full).to_have_attribute("data-place", "full")
-        expect(full.locator(".voice-orb")).to_be_focused()
         assert box(full) == {"x": 0, "y": 0, "width": 1440, "height": 900}
         page.keyboard.press("Escape")
         expect(full).to_be_hidden()
 
+        page.reload()
         choose(page, "Release notes")
-        talk.click()
-        expect(places.get_by_role("radio", name="Docked")).to_have_attribute("aria-checked", "true")
-        popover.get_by_role("button", name="Start talking").click()
-        group = page.get_by_role("group", name="Voice conversation with Release notes")
+        page.keyboard.press("Alt+KeyR")
         expect(group).to_have_attribute("data-place", "docked")
+        expect(
+            figure_menu(page, group).get_by_role("menuitemradio", name="Docked")
+        ).to_have_attribute("aria-checked", "true")
         opened.close()
 
 
@@ -98,7 +94,7 @@ def test_the_floating_figure_moves_and_keeps_its_spot_and_a_narrow_window_is_ful
         page = opened.page
         page.set_viewport_size(WIDE)
         choose(page, "Release notes")
-        group = start(page, "Release notes", "Floating")
+        group = start(page, "Release notes")
         expect(group).to_have_attribute("data-place", "floating")
         expect(group.locator(".voice-orb")).to_be_focused()
         grip = group.get_by_role("button", name="Move the conversation")
@@ -124,11 +120,7 @@ def test_the_floating_figure_moves_and_keeps_its_spot_and_a_narrow_window_is_ful
 
         page.reload()
         choose(page, "Release notes")
-        page.get_by_role("button", name="Talk to this session").click()
-        popover = page.get_by_role("dialog", name="Talk to Release notes")
-        floating = popover.get_by_role("radio", name="Floating")
-        expect(floating).to_have_attribute("aria-checked", "true")
-        popover.get_by_role("button", name="Start talking").click()
+        start(page, "Release notes")
         expect(group).to_have_attribute("data-place", "floating")
         again = box(group)
         assert (round(again["x"]), round(again["y"])) == (round(nudged["x"]), round(nudged["y"]))
@@ -153,7 +145,7 @@ def test_space_taps_the_figure_esc_ends_it_and_its_phase_is_said_in_words(
         group = start(page, "Release notes")
         orb, state = group.locator(".voice-orb"), group.get_by_role("status")
         keys = group.locator(".voice-keys")
-        expect(group).to_have_attribute("data-place", "docked")
+        expect(group).to_have_attribute("data-place", "floating")
         expect(state).to_have_text("Ready for your turn")
         expect(keys).to_have_text("Tap or Space starts your turn · Esc ends")
 
@@ -187,7 +179,7 @@ def test_space_taps_the_figure_esc_ends_it_and_its_phase_is_said_in_words(
 
 @pytest.mark.parametrize("scheme", ["light", "dark"])
 @pytest.mark.parametrize("size", [WIDE, NARROW], ids=["wide", "narrow"])
-def test_the_popover_and_the_figure_look_right_in_both_themes_wide_and_narrow(
+def test_the_figure_and_its_menu_look_right_in_both_themes_wide_and_narrow(
     browser: Browser, tmp_path: Path, scheme: Literal["light", "dark"], size: ViewportSize
 ) -> None:
     """Its screenshots go to the folder `QOQPIT_SHOTS` names, for a person to look at."""
@@ -207,18 +199,19 @@ def test_the_popover_and_the_figure_look_right_in_both_themes_wide_and_narrow(
         if page.locator(".sidebar").is_hidden():
             page.get_by_role("button", name="Show the sidebar").click()
         choose(page, "Release notes")
-        page.get_by_role("button", name="Talk to this session").click()
-        popover = page.get_by_role("dialog", name="Talk to Release notes")
-        expect(popover.get_by_role("radiogroup", name="Figure")).to_be_visible()
-        fits: bool = popover.evaluate(
-            "(node) => { const box = node.getBoundingClientRect();"
-            " return box.left >= 0 && box.right <= innerWidth && box.top >= 0; }"
-        )
-        page.screenshot(path=shots / f"popover-{scheme}-{width}.png")
-
-        popover.get_by_role("button", name="Start talking").click()
-        group = page.get_by_role("group", name="Voice conversation with Release notes")
+        group = start(page, "Release notes")
         orb = group.locator(".voice-orb")
+        menu = figure_menu(page, group)
+        expect(menu.get_by_role("menuitemradio", name="Floating")).to_be_visible()
+        fits: bool = menu.evaluate(
+            "(node) => { const box = node.getBoundingClientRect(); return box.left >= 0"
+            " && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight; }"
+        )
+        page.screenshot(path=shots / f"menu-{scheme}-{width}.png")
+        page.keyboard.press("Escape")
+        expect(menu).to_be_hidden()
+        # Why: Esc gives the keyboard back to the menu's button, whose Space would open it again.
+        orb.focus()
         page.keyboard.press("Space")
         hear(page, "Describe the export", final=False)
         expect(orb).to_have_attribute("data-phase", "hearing")

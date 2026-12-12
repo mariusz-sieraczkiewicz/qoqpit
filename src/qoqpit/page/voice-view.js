@@ -1,13 +1,14 @@
 // Voice in the chat: a microphone in the message field's row that dictates into it, with a
 // meter of the sound it hears and the time it has listened, a control on
 // each answer that reads it aloud, new answers read by themselves while the session's chat
-// asks for it (voice-read-new.js), and the conversation mode with the session shown, started from the popover of
-// voice-start.js in the place chosen there, or by Talk about it for
-// a selected passage (selection-talk.js), in the figure of voice-orb.js that names it the
-// whole time; a tap on it or Space does what its press does, and Esc ends it. Reading stops
-// when the person types or presses a key; listening stops when the mode is left, the
-// session or the view changes, or the page is hidden. The logic is in voice-model.js and
-// voice-talk.js, listening and speaking behind interfaces; dictation is voice-dictation.js.
+// asks for it (voice-read-new.js), and the conversation mode with the session shown, started
+// at once by the talk button or key in the place kept for the session (voice-places.js), or
+// by Talk about it for a selected passage (selection-talk.js), in the figure of voice-orb.js
+// that names it the whole time and whose menu moves it; a tap on it or Space does what its
+// press does, and Esc ends it. Reading stops when the person types or presses a key;
+// listening stops when the mode is left, the session or the view changes, or the page is
+// hidden. The logic is in voice-model.js and voice-talk.js, listening and speaking behind
+// interfaces; dictation is voice-dictation.js.
 
 import { pageStorage } from './api.js';
 import { icon } from './icons.js';
@@ -18,8 +19,8 @@ import { VoiceHelp } from './voice-help.js';
 import { Reader } from './voice-model.js';
 import { VoiceOrb } from './voice-orb.js';
 import { BROWSER_PICKS, PICKS, SIDE, SIDES, allPicks, sideOf, sidePicks } from './voice-picks.js';
+import { keepPlace, placeOf } from './voice-places.js';
 import { ReadNew } from './voice-read-new.js';
-import { VoiceStart, keepPlace, placeOf } from './voice-start.js';
 import { Talk } from './voice-talk.js';
 import { refusedView, talkView } from './voice-talk-view.js';
 
@@ -138,7 +139,7 @@ export class VoiceView {
     this.mic = button('mic', 'Dictate', () => this.toggleDictation());
     this.mic.classList.add('voice-mic');
     dictationModeMenu(this.mic, this.storage);
-    this.talkButton = button('talk', 'Talk to this session', () => this.offerTalk());
+    this.talkButton = button('talk', 'Talk to this session', () => this.talkNow());
     this.talkButton.classList.add('voice-talk-button');
     tools.append(this.talkButton, this.mic, this.dictation.node);
     this.readNew.attach({ tools, length });
@@ -153,14 +154,8 @@ export class VoiceView {
       leave: () => (this.refused() ? this.dismiss() : this.talk.leave()),
       retry: () => this.tryAgain(),
       moved: (spot) => this.talk.on && keepPlace(this.storage, this.talk.session.id, { spot }),
+      placed: (place) => this.talk.on && keepPlace(this.storage, this.talk.session.id, { place }),
       commands: () => (this.help ??= new VoiceHelp()).show(),
-    });
-    this.start = new VoiceStart({
-      anchor: this.talkButton,
-      start: (place) => {
-        if (this.session !== null) keepPlace(this.storage, this.session.id, { place });
-        if (this.startTalk()) this.orb.orb.focus({ preventScroll: true });
-      },
     });
     box.addEventListener('input', (event) => event.isTrusted && this.typed());
     this.draw();
@@ -183,7 +178,6 @@ export class VoiceView {
   show(session, visible) {
     const id = session?.id ?? null;
     if (id !== (this.session?.id ?? null) || !visible) {
-      this.start?.close(false);
       this.stopDictation();
       this.talk.leave();
       this.problem = null;
@@ -222,7 +216,6 @@ export class VoiceView {
     if (!this.options().progress) this.talk.endProgress();
     this.readNew.changed();
     if (!this.offers().listen) {
-      this.start?.close(false);
       this.stopDictation();
       this.talk.leave();
     }
@@ -235,15 +228,11 @@ export class VoiceView {
     else this.reader.read(event.text, { key: event.id });
   }
 
-  // The talk button: it ends the conversation under way, else offers to start one with the
-  // place of its figure to choose, the one kept chosen.
-  offerTalk() {
-    if (this.talk.on) {
-      this.talk.leave();
-      return;
-    }
-    if (this.start.open) this.start.close();
-    else if (this.canTalk()) this.start.show(this.session.name, this.kept());
+  // The talk button: it ends the conversation under way, else starts one as kept, the
+  // keyboard on the orb.
+  talkNow() {
+    if (this.talk.on) this.talk.leave();
+    else if (this.startTalk()) this.orb.orb.focus({ preventScroll: true });
   }
 
   // The place kept for the session shown.
@@ -262,7 +251,6 @@ export class VoiceView {
   }
 
   startTalk() {
-    this.start?.close(false);
     if (!this.canTalk()) return false;
     this.stopDictation();
     this.reader.stop();

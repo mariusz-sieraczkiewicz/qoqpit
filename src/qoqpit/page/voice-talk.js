@@ -99,7 +99,7 @@ export class Talk extends Turns {
     stopProgress(this);
   }
 
-  // Start talking with `session` (`{ id, name, state }`), ready for the person's turn.
+  // Begin the conversation with `session` (`{ id, name, state }`), ready for the person's turn.
   start(session) {
     if (!this.listener.available) return;
     this.leave();

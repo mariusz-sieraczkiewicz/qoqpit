@@ -289,7 +289,7 @@ PAGE_FILES = (
     "voice-commands.js",
     "voice-view.js",
     "voice-orb.js",
-    "voice-start.js",
+    "voice-places.js",
     "voice-notes.js",
     "note-follow.js",
     "note-point.js",

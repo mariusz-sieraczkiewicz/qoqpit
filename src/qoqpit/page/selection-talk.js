@@ -1,7 +1,7 @@
 // Talk about it, the action of the bar for text selected in the chat (chat-selection.js) or
 // in a note shown with a session (note-selection.js), the Ona cockpit's, registered in
 // selection-actions.js: the session's voice conversation (voice-view.js) starts as kept for
-// the session (voice-start.js) when it is not on and listens at once, and the selected passage stands at the top of
+// the session (voice-places.js) when it is not on and listens at once, and the selected passage stands at the top of
 // the message field as the quote the next utterance carries. What the person says then goes
 // with it as one message, the quote before their words in the form of quote-draft.js, and
 // the answer is read aloud as in any voice turn. The quote is used once: it goes with the

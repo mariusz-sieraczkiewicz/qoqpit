@@ -1,8 +1,7 @@
 """The conversation in the page, against a kernel with the fake harness and stand-ins for
 the browser's listening, speaking and tones: the Voice settings of the conversation, folded
-under More, the help on its spoken commands in its own menu, the popover that starts a
-conversation with the figure's place, kept for the session, turns by Space, Esc, and the
-command to send."""
+under More, the help on its spoken commands in its own menu, the talk button that starts a
+conversation at once, turns by Space, Esc, and the command to send."""
 
 import time
 from collections.abc import Iterator
@@ -88,14 +87,8 @@ def test_a_conversation_takes_turns_by_space_and_ends_with_esc(
     choose(page, "Release notes")
 
     page.get_by_role("button", name="Talk to this session").click()
-    start = page.get_by_role("dialog", name="Talk to Release notes")
-    places = start.get_by_role("radiogroup", name="Figure")
-    expect(places.get_by_role("radio", name="Docked")).to_have_attribute("aria-checked", "true")
-    expect(start.get_by_role("radiogroup")).to_have_count(1)
-    start.get_by_role("button", name="Start talking").click()
-    expect(start).to_be_hidden()
-    assert page.evaluate("document.activeElement.closest('[role=dialog]') === null")
     line = page.locator(".voice")
+    expect(line.locator(".voice-orb")).to_be_focused()
     expect(line.locator(".voice-step")).to_have_text("Ready")
     expect(line.locator(".voice-keys")).to_have_text("Tap or Space starts your turn · Esc ends")
     assert listening(page) == 0
@@ -128,43 +121,6 @@ def test_a_conversation_takes_turns_by_space_and_ends_with_esc(
     assert kernel.harness.session(id).received == [f"Opisz eksport dla strony wydania.\n\n{BRIEF}"]
     assert spoken == 1
     assert tones == [660, 880, 587, 440, 740]
-
-
-def test_the_popover_keeps_the_place_for_the_session_and_another_starts_docked(
-    browser: Browser, kernel: Served
-) -> None:
-    create(kernel, "Release notes")
-    create(kernel, "Docs refresh")
-    opened = open_page(browser, kernel)
-    page = opened.page
-    choose(page, "Release notes")
-    page.get_by_role("button", name="Talk to this session").click()
-    start = page.get_by_role("dialog", name="Talk to Release notes")
-    places = start.get_by_role("radiogroup", name="Figure")
-    places.get_by_role("radio", name="Floating").click()
-    start.get_by_role("button", name="Start talking").click()
-    line = page.locator(".voice")
-    expect(line).to_have_attribute("data-place", "floating")
-    expect(line.locator(".voice-step")).to_have_text("Ready")
-    page.keyboard.press("Escape")
-    expect(line).to_be_hidden()
-
-    page.reload()
-    expect(page.locator("body")).to_have_attribute("data-connection", "connected")
-    choose(page, "Release notes")
-    page.get_by_role("button", name="Talk to this session").click()
-    expect(places.get_by_role("radio", name="Floating")).to_have_attribute("aria-checked", "true")
-    start.get_by_role("button", name="Cancel").click()
-    page.keyboard.press("Alt+KeyR")
-    expect(line.locator(".voice-step")).to_have_text("Ready")
-    page.keyboard.press("Escape")
-    choose(page, "Docs refresh")
-    page.get_by_role("button", name="Talk to this session").click()
-    other = page.get_by_role("dialog", name="Talk to Docs refresh")
-    expect(
-        other.get_by_role("radiogroup", name="Figure").get_by_role("radio", name="Docked")
-    ).to_have_attribute("aria-checked", "true")
-    opened.close()
 
 
 def test_the_command_to_send_sends_at_once_and_is_never_sent_itself(
@@ -211,7 +167,6 @@ def test_the_spoken_commands_are_help_in_the_conversation_s_own_menu_in_polish_a
     page = opened.page
     choose(page, "Release notes")
     page.get_by_role("button", name="Talk to this session").click()
-    page.get_by_role("button", name="Start talking").click()
     line = page.locator(".voice")
     expect(line.locator(".voice-step")).to_have_text("Ready")
 

@@ -116,7 +116,6 @@ def test_a_voice_conversation_reads_the_note_asked_for_pausing_for_the_voice(
     shown, page = beside(browser, kernel)
     id = kernel.call("kernel.sessions.list")["sessions"][0]["id"]
     page.get_by_role("button", name="Talk to this session").click()
-    page.get_by_role("button", name="Start talking").click()
     group = page.get_by_role("group", name="Voice conversation with Release notes")
     hear = "([text, final]) => window.__voice.hear(text, final)"
 

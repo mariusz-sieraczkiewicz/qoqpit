@@ -148,7 +148,6 @@ def test_a_spoken_message_carries_the_voice_s_instruction_and_no_length(
     opened.row("Spoken").locator(".row-main").click()
     expect(page.locator(".compose-length")).to_have_attribute("data-length", "short")
     page.locator(".voice-talk-button").click()
-    page.get_by_role("button", name="Start talking").click()
     talk = page.get_by_role("group", name="Voice conversation with Spoken")
     expect(talk.locator(".voice-step")).to_have_text("Listening…")
     page.evaluate("([text, final]) => window.__voice.hear(text, final)", ["What failed?", True])

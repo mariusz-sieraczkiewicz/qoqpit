@@ -218,7 +218,6 @@ def test_three_turns_of_the_conversation_go_by_press_and_stop_with_the_session(
         expect(man.locator("option").last).to_have_text("Zosia (this device)")
         page.click("#settings-close")
         page.click(".voice-talk-button")
-        page.get_by_role("button", name="Start talking").click()
         line = page.locator(".voice")
         expect(line.locator(".voice-session")).to_have_text("Talking")
         said = ["Co się zmieniło?", "Czy testy przechodzą?", "Dziękuję."]
@@ -286,7 +285,6 @@ def test_stopping_the_conversation_resets_the_talk_button_and_allows_restart(
             assert page.evaluate("window.__voice.listening().length") == 0
 
         page.get_by_role("button", name="Talk to this session").click()
-        page.get_by_role("button", name="Start talking").click()
         line.locator(".voice-orb").press("Space")
         hear(page, "Are you ready?", final=True)
         line.locator(".voice-orb").press("Space")
@@ -297,7 +295,6 @@ def test_stopping_the_conversation_resets_the_talk_button_and_allows_restart(
         expect_stopped()
 
         page.get_by_role("button", name="Talk to this session").click()
-        page.get_by_role("button", name="Start talking").click()
         expect_talking()
         talk.click()
         expect_stopped()
@@ -330,7 +327,6 @@ def test_the_conversation_floats_as_the_cockpits_orb_at_the_bottom_right_of_the_
         foot = page.locator("#chat .chat-foot")
         before = foot.bounding_box()
         page.get_by_role("button", name="Talk to this session").click()
-        page.get_by_role("button", name="Start talking").click()
 
         group = page.get_by_role("group", name="Voice conversation with Fix login redirect")
         orb = group.locator(".voice-orb")
@@ -391,7 +387,6 @@ def test_on_a_telephone_the_conversation_takes_the_screen_with_mute_and_end_at_t
     choose(page, "Fix login redirect")
     page.set_viewport_size({"width": 390, "height": 844})
     page.get_by_role("button", name="Talk to this session").click()
-    page.get_by_role("button", name="Start talking").click()
 
     group = page.get_by_role("group", name="Voice conversation with Fix login redirect")
     orb = group.locator(".voice-orb")

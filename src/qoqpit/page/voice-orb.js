@@ -1,16 +1,20 @@
 // The voice conversation as the cockpit draws it, its figure: a head with the session's
-// name, its menu (Commands, the help on what can be said, voice-help.js), Mute and Close, the orb in the colour and shape of its phase and a bubble with what
-// was heard or said, or why listening was refused with Try again, in one of three places
-// (voice-start.js): docked at the bottom right of the chat card, floating over it where the
-// person drags it by its head, or full, the whole window with the heard words above a large
-// orb and a round Mute and End at the bottom, which a telephone always uses. The figure
-// floats, so the chat under it keeps its height and its place. Its phase is also in words
-// for a screen reader.
+// name, its menu (the figure's place, and Commands, the help on what can be said,
+// voice-help.js), Mute and Close, the orb in the colour and shape of its phase and a bubble
+// with what was heard or said, or why listening was refused with Try again, in one of three
+// places (voice-places.js): docked at the bottom right of the chat card, floating over it
+// where the person drags it by its head, or full, the whole window with the heard words above
+// a large orb and a round Mute and End at the bottom, which a telephone always uses. The
+// figure floats, so the chat under it keeps its height and its place. Its phase is also in
+// words for a screen reader.
 
 import { icon } from './icons.js';
 import { Menu } from './menu.js';
 import { hint } from './shortcut-keys.js';
+import { PLACES } from './voice-places.js';
 
+// The icon of each place's row in the menu.
+const PLACE_ICONS = { docked: 'dock', floating: 'side-chat', full: 'focus' };
 const ICONS = { ready: 'mic', listening: 'mic', hearing: 'talk', sending: 'send', thinking: 'more', speaking: 'speak' };
 // The room the group needs beside the message field to sit as low as the cockpit's: its
 // width, its edge to the card's side and a gap to the field, as chat.css draws them.
@@ -25,13 +29,16 @@ const LEAP = 64;
 export class VoiceOrb {
   // `press()` is a press on the orb, `mute(muted)` turns the microphone off and on,
   // `leave()` ends the conversation, `retry()` is Try again after a refusal and `moved(spot)`
-  // keeps where the floating figure was put and `commands()` shows the help on the spoken
-  // commands; the group floats in `foot` beside `compose`.
-  constructor({ foot, compose, press, mute, leave, retry = () => {}, moved = () => {}, commands = () => {} }) {
+  // keeps where the floating figure was put, `placed(place)` the place chosen in its menu, and
+  // `commands()` shows the help on the spoken commands; the group floats in `foot` beside
+  // `compose`.
+  constructor({ foot, compose, press, mute, leave, retry = () => {}, moved = () => {}, placed = () => {}, commands = () => {} }) {
     this.foot = foot;
     this.compose = compose;
     this.mute = mute;
     this.moved = moved;
+    this.placed = placed;
+    this.commands = commands;
     this.muted = false;
     this.where = { place: 'docked', spot: null };
     this.group = element('div', 'voice');
@@ -45,9 +52,7 @@ export class VoiceOrb {
     this.grip.addEventListener('keydown', (event) => this.nudge(event));
     this.menu = new Menu();
     this.menu.node.classList.add('voice-menu-list');
-    const more = button('more', 'icon voice-menu', () => this.menu.show({ anchor: more, label: 'Conversation', items: [
-      { label: 'Commands', icon: 'question', description: 'What you can say, in Polish and English', action: commands },
-    ] }));
+    const more = button('more', 'icon voice-menu', () => this.menu.show({ anchor: more, label: 'Conversation', items: this.menuItems() }));
     label(more, 'Conversation menu');
     more.setAttribute('aria-haspopup', 'menu');
     more.setAttribute('aria-expanded', 'false');
@@ -90,6 +95,24 @@ export class VoiceOrb {
   put(where) {
     this.where = where;
     this.place();
+  }
+
+  // The menu: the figure's places, the one chosen marked, and Commands.
+  menuItems() {
+    return [
+      { heading: 'Figure' },
+      ...PLACES.map(([id, text]) => ({ label: text, icon: PLACE_ICONS[id], current: id === this.where.place, action: () => this.choose(id) })),
+      { text: 'Kept for this session. A narrow window always uses Full.' },
+      { line: true },
+      { label: 'Commands', icon: 'question', description: 'What you can say, in Polish and English', action: this.commands },
+    ];
+  }
+
+  // Move the figure to `place` at once, kept for the session, the keyboard on the orb.
+  choose(place) {
+    this.put({ ...this.where, place });
+    this.placed(place);
+    this.orb.focus({ preventScroll: true });
   }
 
   // Draw `view`, talkView's account of the conversation, or hide the group while `on` is

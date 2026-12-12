@@ -295,7 +295,6 @@ def test_reading_dictation_and_the_conversation_use_the_chosen_engines(
     box.fill("")
 
     page.click(".voice-talk-button")
-    page.get_by_role("button", name="Start talking").click()
     page.locator(".voice-orb").press("Space")
     page.wait_for_function("window.__mic.recording() === 1")
     services.written = 1
