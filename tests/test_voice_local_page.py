@@ -104,8 +104,8 @@ def test_the_local_voice_installs_when_chosen_then_reads_and_writes_down(
     page.locator(".voice-mic").click()
     page.wait_for_function("window.__mic.recording() === 1")
     page.evaluate("window.__mic.say(1.2)")
-    expect(box).to_have_value("Hello from the local voice.")
     page.locator(".voice-mic").click()
+    expect(box).to_have_value("Hello from the local voice.")
     spoken = page.evaluate("window.__voice.spoken.length")
     opened.close()
 

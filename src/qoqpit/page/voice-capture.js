@@ -160,8 +160,10 @@ export class RecordingListener {
     this.available = this.reason === null;
   }
 
-  start({ language, onPhrase, onEnd, onLevel = null, onStart = null, onBusy = null, onFailure = null }) {
-    const pieces = new Pieces();
+  // With `whole`, what is said is not cut at pauses: it is written down once listening is
+  // finished, in pieces of LONGEST seconds at most.
+  start({ language, onPhrase, onEnd, onLevel = null, onStart = null, onBusy = null, onFailure = null, whole = false }) {
+    const pieces = new Pieces(whole ? { cut: Infinity } : {});
     const state = { capture: null, stopped: false, finishing: false, pending: 0, chain: Promise.resolve(), failed: false };
     const busy = () => onBusy?.(pieces.speaking || state.pending > 0);
     const heard = ({ text, error }) => {

@@ -284,10 +284,13 @@ def test_reading_dictation_and_the_conversation_use_the_chosen_engines(
     page.locator(".voice-mic").click()
     page.wait_for_function("window.__mic.recording() === 1")
     page.evaluate("window.__mic.say(1.2)")
-    expect(box).to_have_value("Dzień dobry, popraw test logowania.")
-    page.evaluate("window.__mic.say(0.6, 0)")
+    page.evaluate("window.__mic.say(1.2, 0)")
+    # A dictation is recorded whole, the person typing meanwhile, and written down at stop.
+    expect(box).to_have_value("")
+    box.fill("Notatka:")
+    expect(page.locator(".voice-mic")).to_have_attribute("aria-pressed", "true")
     page.locator(".voice-mic").click()
-    expect(box).to_have_value("Dzień dobry, popraw test logowania. Co się zmieniło?")
+    expect(box).to_have_value("Notatka: Dzień dobry, popraw test logowania.")
     expect(page.locator(".voice-mic")).to_have_attribute("aria-pressed", "false")
     box.fill("")
 

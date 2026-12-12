@@ -23,7 +23,11 @@ from collections.abc import Callable
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-TRANSCRIBER = "CohereLabs/cohere-transcribe-2.0-nano"
+TRANSCRIBER = "handy-computer/cohere-transcribe-2.0-nano-gguf"
+TRANSCRIBER_REVISION = "e964315c3683c5c767418452ccce0819f455ac11"
+TRANSCRIBER_FILE = "cohere-transcribe-2.0-nano-Q8_0.gguf"
+"""Cohere Transcribe 2 Nano for transcribe.cpp, in 8 bits, which writes down as well as
+the full weights (Apache-2.0)."""
 WILGA_REVISION = "e47fb9189cba29faa50f054d15535e7067fcd0d8"
 """Wilga's weights 0.2.1, the last under Apache-2.0 and the first with named voices; the
 package is wilga 0.2.0, since 0.3.0 changed to a non-commercial licence."""
@@ -64,34 +68,24 @@ class Voice:
 
     def load(self, name: str) -> Any:
         if name == "transcriber":
-            import torch  # noqa: PLC0415 - loaded on first use, as the model is
-            from transformers import (  # noqa: PLC0415 - loaded on first use, as the model is
-                AutoModelForSpeechSeq2Seq,
-                AutoProcessor,
+            import transcribe_cpp  # noqa: PLC0415 - loaded on first use, as the model is
+            from huggingface_hub import (  # noqa: PLC0415 - in the voice's own Python only
+                hf_hub_download,
             )
 
-            torch.set_num_threads(THREADS)
-            processor = AutoProcessor.from_pretrained(TRANSCRIBER)
-            model = AutoModelForSpeechSeq2Seq.from_pretrained(TRANSCRIBER, dtype=torch.float32)
-            return processor, model.eval()
+            path = hf_hub_download(TRANSCRIBER, TRANSCRIBER_FILE, revision=TRANSCRIBER_REVISION)
+            return transcribe_cpp.Model(path)
         import wilga  # noqa: PLC0415 - loaded on first use, as the model is
 
         return wilga.Wilga(name, revision=WILGA_REVISION, threads=THREADS)
 
     def write_down(self, model: Any, data: bytes, language: str) -> str:
-        import torch  # noqa: PLC0415 - loaded on first use, as the model is
-
         audio = samples(data)
         if len(audio) < SHORTEST:
             return ""
-        processor, transcriber = model
-        inputs = processor.apply_transcription_request(
-            audio, language=language or None, transcript_mode="clean"
-        ).to("cpu", dtype=transcriber.dtype)
-        with torch.inference_mode():
-            out = transcriber.generate(**inputs)
-        chunks = inputs["audio_chunk_index"]
-        return str(processor.decode(out, skip_special_tokens=True, audio_chunk_index=chunks)[0])
+        with model.session(n_threads=THREADS) as session:
+            heard = session.run(audio, language=language or None, transcript_style="clean")
+        return str(heard.text)
 
     def read(self, model: Any, text: str, voice: str) -> bytes:
         import numpy as np  # noqa: PLC0415 - in the voice's own Python only

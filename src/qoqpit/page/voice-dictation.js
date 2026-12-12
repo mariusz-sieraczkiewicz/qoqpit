@@ -1,8 +1,9 @@
-// Dictation into the message field, for voice-view.js: what is heard appears in it as it
-// arrives, after what it held, and stays there for the person to send or correct; nothing is
-// sent by itself. While it listens, the field's row shows a meter of the sound it hears and
-// the time it has listened; stopped while a voice engine still writes down what was said, it
-// says so until the words are in.
+// Dictation into the message field, for voice-view.js. The browser's own listening puts what
+// is heard into the field as it arrives; a voice engine records and, once stopped, adds what
+// was said after whatever the field then holds. The words stay there for the person to send
+// or correct; nothing is sent by itself. While it listens, the field's row shows a meter of
+// the sound it hears and the time it has listened; stopped while a voice engine still writes
+// down what was said, it says so until the words are in.
 
 import { dictated, listeningError } from './voice-model.js';
 
@@ -34,6 +35,12 @@ export class Dictation {
     return this.current !== null;
   }
 
+  // Whether what is said is being recorded, to be written down once stopped: the field is
+  // then the person's to type in.
+  get records() {
+    return typeof this.current?.handle?.finish === 'function';
+  }
+
   // Dictate into `box`; `ended(problem)` is told when listening ends by itself, with what
   // went wrong in words, or null.
   start(box, ended) {
@@ -41,13 +48,19 @@ export class Dictation {
     const mine = (run) => (...args) => ticket === this.ticket && run(...args);
     const current = { before: box.value, phrases: [], partial: '', handle: null };
     const fill = () => {
+      if (typeof current.handle?.finish === 'function') return;
       box.value = dictated(current.before, current.phrases, current.partial);
+      box.dispatchEvent(new Event('input'));
+    };
+    current.add = () => {
+      box.value = dictated(box.value, current.phrases, '');
       box.dispatchEvent(new Event('input'));
     };
     this.current = current;
     this.words.textContent = 'Listening…';
     current.handle = this.listener.start({
       language: this.language(),
+      whole: true,
       onPartial: mine((text) => { current.partial = text; fill(); }),
       onPhrase: mine((text) => { current.phrases.push(text); current.partial = ''; fill(); }),
       onLevel: mine((level) => this.drawLevel(level)),
@@ -66,7 +79,7 @@ export class Dictation {
   // down still fills the box with what was said up to now, and dictation ends after it.
   stop(finish = false) {
     if (this.current === null) return false;
-    const { handle } = this.current;
+    const { handle, add, phrases } = this.current;
     if (finish && typeof handle?.finish === 'function') {
       if (this.current.finishing) return false;
       const ticket = this.ticket;
@@ -74,6 +87,7 @@ export class Dictation {
       this.words.textContent = 'Writing down…';
       handle.finish().finally(() => {
         if (ticket !== this.ticket) return;
+        if (phrases.length > 0) add();
         this.current = null;
         this.ticket += 1;
         this.changed();

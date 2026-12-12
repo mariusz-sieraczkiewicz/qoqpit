@@ -38,7 +38,7 @@ VOICES = (
     EngineVoice(id="james", name="James (man)", language="en", is_default=True, gender="man"),
     EngineVoice(id="emma", name="Emma (woman)", language="en", gender="woman"),
 )
-SIZE = "about 2.5 GB"
+SIZE = "about 1 GB"
 STARTING = 60.0
 """Seconds the server has to answer after it starts; its models load later, on first use."""
 WORK = 300.0

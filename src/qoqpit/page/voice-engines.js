@@ -319,6 +319,8 @@ export class EngineListener {
     const handle = { inner: null, stop: () => handle.inner?.stop() };
     const fallBack = (error) => {
       this.engines.failed(engine, error);
+      // Stopped already: the browser must not start listening behind the person's back.
+      if (handle.finishing) return;
       handle.inner?.stop();
       delete handle.finish;
       options.onBusy?.(false);
@@ -331,7 +333,10 @@ export class EngineListener {
       ...(this.open === undefined ? {} : { open: this.open }),
     });
     handle.inner = recorder.start({ ...options, onFailure: fallBack });
-    handle.finish = () => handle.inner.finish();
+    handle.finish = () => {
+      handle.finishing = true;
+      return handle.inner.finish();
+    };
     return handle;
   }
 }

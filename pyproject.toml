@@ -109,7 +109,7 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # The local voice's server runs in the voice's own Python, which installs these
 # (plugins/local_voice/install.py); Qoqpit's own does not have them.
-module = ["av", "numpy", "torch", "transformers", "wilga"]
+module = ["av", "huggingface_hub", "numpy", "transcribe_cpp", "wilga"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
@@ -136,8 +136,8 @@ DEP002 = [
 DEP001 = [
     "av",  # the local voice's server runs in the voice's own Python, which installs it
     "numpy",  # the local voice's server runs in the voice's own Python, which installs it
-    "torch",  # the local voice's server runs in the voice's own Python, which installs it
-    "transformers",  # the local voice's server runs in the voice's own Python, which installs it
+    "huggingface_hub",  # the local voice's server runs in the voice's own Python, which installs it
+    "transcribe_cpp",  # the local voice's server runs in the voice's own Python, which installs it
     "wilga",  # the local voice's server runs in the voice's own Python, which installs it
 ]
 DEP004 = [

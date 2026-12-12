@@ -1,10 +1,10 @@
 """The local voice's own Python, apart from Qoqpit's and from its data: installed with uv in
 a folder of the user's cache, as the Ona cockpit installs its local voice.
 
-It is built in `venv.new` beside the one in use, PyTorch and torchaudio for the processor
-alone first (from PyTorch's own index, since PyPI's bring about 4 GB for graphics cards), then the
-models' packages, and it takes the place of `venv` only once it imports them. The models'
-weights are downloaded on their first use, into `huggingface` in the same folder.
+It is built in `venv.new` beside the one in use and takes its place only once it imports its
+packages. Neither model needs PyTorch: transcribe.cpp and Wilga's ONNX Runtime have builds for
+an Intel Mac, which newer PyTorch does not. The models' weights are downloaded on their first
+use, into `huggingface` in the same folder.
 """
 
 import shutil
@@ -18,21 +18,12 @@ import anyio.to_thread
 
 from qoqpit.plugin_api import find_program, run_process
 
-TORCH_INDEX = "https://download.pytorch.org/whl/cpu"
-PACKAGES = (
-    "transformers[audio] @ git+https://github.com/huggingface/transformers",
-    "wilga==0.2.0",
-    "av",
-    "numpy",
-)
-"""Transformers from its main branch, which reads Cohere Transcribe 2; Wilga 0.2.0, the
-last under Apache-2.0."""
-TORCH = ("torch", "torchaudio")
-"""PyTorch and its audio library from the CPU index, together: a torchaudio from PyPI does not
-load beside the CPU PyTorch, and Cohere Transcribe 2 imports it."""
+PACKAGES = ("transcribe-cpp==0.6.0", "wilga==0.2.0", "huggingface-hub", "av", "numpy")
+"""transcribe.cpp, which runs Cohere Transcribe 2 Nano; Wilga 0.2.0, the last under
+Apache-2.0."""
 PYTHON = "3.12"
-CHECK = "import torch, torchaudio, transformers, wilga, av, numpy"
-RECIPE = "\n".join((f"{' '.join(TORCH)} (cpu)", *PACKAGES, f"python {PYTHON}"))
+CHECK = "import transcribe_cpp, wilga, huggingface_hub, av, numpy"
+RECIPE = "\n".join((*PACKAGES, f"python {PYTHON}"))
 """What `venv` was made from, kept in it: a voice made from another is installed again."""
 MARK = "qoqpit-recipe"
 LOG_LIMIT = 64 * 1024
@@ -86,7 +77,6 @@ def steps(uv: str, new: Path) -> Sequence[tuple[str, list[str]]]:
     install = [uv, "pip", "install", "--python", python]
     return (
         ("make its Python", [uv, "venv", "--python", PYTHON, str(new)]),
-        ("install PyTorch", [*install, "--index-url", TORCH_INDEX, *TORCH]),
         ("install the models' packages", [*install, *PACKAGES]),
         ("import them", [python, "-c", CHECK]),
     )

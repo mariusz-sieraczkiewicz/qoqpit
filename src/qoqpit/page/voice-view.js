@@ -370,7 +370,7 @@ export class VoiceView {
   // otherwise overwrite theirs, without the words still being written down.
   typed() {
     this.hush();
-    this.stopDictation(false);
+    if (!this.dictation.records) this.stopDictation(false);
   }
 
   // A key pressed anywhere stops the reading; the conversation mode listens on.
