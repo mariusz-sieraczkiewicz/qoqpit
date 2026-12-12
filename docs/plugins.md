@@ -29,6 +29,8 @@ Screens are written in the manifest itself, with the folder of the plugin's stat
 
 A plugin's module may only contribute the kinds named under `contributes`.
 
+Every plugin found is enabled, except one whose manifest says `optional = true` (or names outside sites): it waits until the person enables it.
+
 Split a Python plugin across files with relative imports such as `from .helpers import greet`.
 Each enabled plugin has its own package, so it can use the same sibling module names as another
 plugin. Disabling it removes those modules, and enabling it again reads their source anew.
@@ -529,6 +531,10 @@ button {
 ```svg overview/web/overview.svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
 ```
+
+## Refusing requests
+
+A `RequestGuard` contributed to `REQUEST_GUARDS` (`[contributes.request-guards]`) is asked before the kernel answers a request over HTTP or a WebSocket handshake. It gets the connection's address and the headers, and gives `None` to let the request through or a `Refusal` with 401 or 403 and the reason. The built-in Accounts plugin is one.
 
 ## The plugin's own methods and events
 

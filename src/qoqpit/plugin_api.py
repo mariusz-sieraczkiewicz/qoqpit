@@ -147,6 +147,7 @@ from qoqpit.kernel.questions import (
     choice,
     moves,
 )
+from qoqpit.kernel.request_guards import REQUEST_GUARDS, Refusal, RequestGuard, Visit
 from qoqpit.kernel.screen_questions import ScreenQuestions
 from qoqpit.kernel.screens import SCREENS, Screen
 from qoqpit.kernel.setting_lists import ItemField, SettingList
@@ -192,6 +193,7 @@ __all__ = [
     "MODEL_SOURCES",
     "PLACES",
     "PROBLEMS",
+    "REQUEST_GUARDS",
     "RIGHT",
     "SCREENS",
     "SETUP",
@@ -309,7 +311,9 @@ __all__ = [
     "Question",
     "QuestionChangedError",
     "Rates",
+    "Refusal",
     "RemovablePlace",
+    "RequestGuard",
     "RpcError",
     "Running",
     "Screen",
@@ -345,6 +349,7 @@ __all__ = [
     "Trigger",
     "TypingText",
     "Usage",
+    "Visit",
     "VoiceEngine",
     "VoiceEngineError",
     "VoiceLanguage",

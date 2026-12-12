@@ -11,6 +11,7 @@ from qoqpit.kernel.model_sources import MODEL_SOURCES
 from qoqpit.kernel.place_lifecycle import LIFECYCLE_PROVIDERS
 from qoqpit.kernel.places import PLACES
 from qoqpit.kernel.problems import PROBLEMS
+from qoqpit.kernel.request_guards import REQUEST_GUARDS
 from qoqpit.kernel.screens import SCREENS
 from qoqpit.kernel.setup_lines import SETUP
 from qoqpit.kernel.voice_engines import VOICE_ENGINES
@@ -29,5 +30,6 @@ KINDS: dict[str, Kind[Any]] = {
         PROBLEMS,
         SETUP,
         VOICE_ENGINES,
+        REQUEST_GUARDS,
     )
 }

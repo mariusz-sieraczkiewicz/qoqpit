@@ -28,6 +28,8 @@ from qoqpit.kernel.api.rpc import answer_request, answer_text, error_response, p
 from qoqpit.kernel.api.screen_files import screen_files
 from qoqpit.kernel.api.table import API_VERSION, Caller, MethodTable, RpcError
 from qoqpit.kernel.core import Kernel
+from qoqpit.kernel.kinds import Contributions
+from qoqpit.kernel.request_guards import REQUEST_GUARDS, Refusal, Visit
 from qoqpit.kernel.screens import CLIENT, FILES
 
 log = logging.getLogger(__name__)
@@ -126,6 +128,44 @@ async def _shared_with_screens(send: Send, message: Message) -> None:
         headers = [*message.get("headers", []), (b"access-control-allow-origin", OPAQUE.encode())]
         message = {**message, "headers": headers}
     await send(message)
+
+
+class Guarded:
+    """Refuse the requests and WebSocket handshakes a plugin's guard refuses."""
+
+    def __init__(self, app: ASGIApp, contributions: Contributions) -> None:
+        self.app, self.contributions = app, contributions
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] in ("http", "websocket"):
+            refusal = await self._refusal(scope)
+            if refusal is not None:
+                answer: ASGIApp
+                status, reason = (
+                    (refusal.status, refusal.reason)
+                    if isinstance(refusal, Refusal)
+                    else (503, refusal)
+                )
+                if scope["type"] == "http":
+                    answer = PlainTextResponse(reason, status_code=status)
+                else:
+                    answer = WebSocketClose(POLICY_VIOLATION, "Not signed in")
+                await answer(scope, receive, send)
+                return
+        await self.app(scope, receive, send)
+
+    async def _refusal(self, scope: Scope) -> Refusal | str | None:
+        client = scope.get("client")
+        visit = Visit(client[0] if client else None, dict(Headers(scope=scope).items()))
+        for id, given in self.contributions.of(REQUEST_GUARDS).items():
+            try:
+                refusal = await given.implementation.refusal(visit)
+            except Exception:
+                log.exception("request guard %s failed", id)
+                return "Who you are could not be checked."
+            if refusal is not None:
+                return refusal
+        return None
 
 
 class PageFiles:
@@ -298,5 +338,8 @@ def create_app(
             ),
             Mount("/", PageFiles(PAGE)),
         ],
-        middleware=[Middleware(SameOrigin, origins=origins)],
+        middleware=[
+            Middleware(SameOrigin, origins=origins),
+            Middleware(Guarded, contributions=kernel.contributions),
+        ],
     )

@@ -366,7 +366,7 @@ class Plugins:
         enabled = Setting(
             name=ENABLED,
             value_type=bool,
-            default=not manifest.sites,
+            default=not (manifest.sites or manifest.optional),
             label="Enabled",
             description=f"Whether {manifest.name} is enabled when the kernel starts. "
             "kernel.plugins.enable and kernel.plugins.disable change it and the plugin at once.",

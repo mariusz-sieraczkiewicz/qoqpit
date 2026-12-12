@@ -52,6 +52,8 @@ class Manifest(BaseModel):
     sites: list[str] = Field(default_factory=list)
     """Outside sites the plugin's screens may load from; a plugin that names any starts
     disabled until the person enables it."""
+    optional: bool = False
+    """Starts disabled until the person enables it."""
 
     @field_validator("id")
     @classmethod

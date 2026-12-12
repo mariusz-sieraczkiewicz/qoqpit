@@ -1,0 +1,11 @@
+id = "accounts"
+name = "Accounts"
+version = "0.1.0"
+api = "v1"
+description = "Lets in only the people with an account, known by their Cloudflare Access sign-in."
+module = "plugin.py"
+optional = true
+
+[contributes.request-guards]
+
+[contributes.problems]
