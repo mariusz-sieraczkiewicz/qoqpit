@@ -13,6 +13,7 @@ import { pageStorage } from './api.js';
 import { icon } from './icons.js';
 import { hint } from './shortcut-keys.js';
 import { Dictation } from './voice-dictation.js';
+import { dictationMode, dictationModeMenu } from './voice-dictation-mode.js';
 import { VoiceHelp } from './voice-help.js';
 import { Reader } from './voice-model.js';
 import { VoiceOrb } from './voice-orb.js';
@@ -140,6 +141,7 @@ export class VoiceView {
     this.box = box;
     this.mic = button('mic', 'Dictate', () => this.toggleDictation());
     this.mic.classList.add('voice-mic');
+    dictationModeMenu(this.mic, this.storage);
     this.talkButton = button('talk', 'Talk to this session', () => this.offerTalk());
     this.talkButton.classList.add('voice-talk-button');
     tools.append(this.talkButton, this.mic, this.dictation.node);
@@ -347,7 +349,8 @@ export class VoiceView {
   // Dictate into the box (voice-dictation.js), or stop dictating.
   toggleDictation() {
     if (this.dictation.on) {
-      this.stopDictation(true);
+      if (dictationMode(this.storage) === 'keep') this.stopDictation(true);
+      else this.box.form.requestSubmit();
       return;
     }
     if (this.session === null || !this.offers().listen || this.box.disabled) return;
@@ -362,7 +365,11 @@ export class VoiceView {
 
   // The person sends while dictating: the words come in first, then `send` runs.
   sendDictation(send) {
-    if (!this.dictation.send(send)) return false;
+    const answered = () => {
+      if (dictationMode(this.storage) === 'read') this.readNew.readNext();
+      send();
+    };
+    if (!this.dictation.send(answered)) return false;
     this.draw();
     return true;
   }

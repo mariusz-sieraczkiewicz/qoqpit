@@ -173,6 +173,8 @@ export class Talk extends Turns {
     const mine = (run) => (...args) => ticket === this.ticket && ear === this.ear && run(...args);
     this.handle = this.listener.start({
       language,
+      // A turn of Manual is recorded whole, as a dictation is, and written down once sent.
+      whole: this.mode === 'manual',
       onPartial: mine((text) => this.heardPartial(text)),
       onPhrase: mine((text) => this.heardPhrase(text)),
       onEnd: mine((error) => this.ended(error)),

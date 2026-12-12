@@ -37,6 +37,7 @@ export class ReadNew {
     Object.assign(this, { storage, reader, allowed, talking, later, cancel });
     this.session = null;
     this.fresh = null;
+    this.next = null;
     this.worked = false;
     this.quiet = null;
     this.auto = null;
@@ -99,17 +100,29 @@ export class ReadNew {
     if ((session?.id ?? null) !== (this.session?.id ?? null)) {
       this.forget();
       this.auto = null;
+      this.next = null;
     }
     this.session = session;
     this.draw();
   }
 
+  // Read the answer to the message about to be sent, whatever the switch says.
+  readNext() {
+    this.forget();
+    this.next = { sent: false };
+  }
+
   reads() {
-    return this.allowed() && this.on(this.session?.id ?? null);
+    return this.allowed() && (this.next?.sent === true || this.on(this.session?.id ?? null));
   }
 
   // A message of the shown session's conversation: an agent's new answer waits to be read.
   answered(event) {
+    // What the agent said before the message reached it is not its answer.
+    if (this.next !== null && event.kind === 'message' && event.sender.kind === 'person' && !event.waiting) {
+      this.forget();
+      this.next.sent = true;
+    }
     if (event.kind !== 'message' || event.sender.kind !== 'agent' || event.waiting || this.talking() || !this.reads()) return;
     this.fresh = event;
     this.maybeRead();
@@ -132,6 +145,7 @@ export class ReadNew {
       this.worked = false;
       if (answer === null || !this.reads() || this.talking()) return;
       this.auto = answer.id;
+      this.next = null;
       this.reader.read(answer.text, { key: answer.id });
     };
     if (this.worked) read();

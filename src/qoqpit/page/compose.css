@@ -36,6 +36,7 @@
 .chat-compose button.send { margin-left: var(--space-2); border: 0; background: var(--accent); color: var(--on-accent); }
 .chat-compose button.send svg { width: 16px; height: 16px; }
 .chat-compose:has(.chat-text:placeholder-shown) button.send, .chat-compose button.send:disabled { background: var(--selected); color: var(--text-muted); opacity: 1; }
+.chat-compose .voice-mic { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .chat-compose.dictating button.send:not(:disabled) { background: var(--accent); color: var(--on-accent); }
 .chat-compose button.stop { margin-left: var(--space-2); border: 1.5px solid var(--danger); background: transparent; color: var(--danger); }
 .chat-compose button.stop:hover { background: var(--hover); }
