@@ -60,6 +60,10 @@
 .menu .change-waiting { margin: var(--space-2) var(--space-3); }
 .menu-text.warning { color: var(--warning); }
 .menu-text.failed { color: var(--danger); }
+.menu.dictation-menu { min-width: 0; }
+.dictation-choices { display: flex; gap: var(--space-2); }
+.dictation-choices .menu-row { justify-content: center; width: auto; padding: var(--space-3) var(--space-4); }
+.dictation-choices .menu-row[aria-checked="true"] { background: var(--selected); color: var(--accent); }
 .menu.length-menu { width: var(--change-width); }
 
 /* The context ring's panel: Compact now and Change the limit side by side. */

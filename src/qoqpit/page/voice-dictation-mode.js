@@ -1,16 +1,17 @@
 // What stopping a dictation does, chosen in the menu that holding the microphone (or a right
-// press on it) opens over it: the words wait in the field for the person to send, they are
+// press on it) opens over it, three icons whose tooltips say each: the words wait in the field for the person to send, they are
 // sent by themselves, or they are sent and the answer is read aloud. Kept in this browser
 // (`qoqpit.dictationMode`).
 
+import { icon } from './icons.js';
 import { Menu } from './menu.js';
 
 const KEPT = 'qoqpit.dictationMode';
 const HOLD = 500;
 export const MODES = [
-  ['keep', 'Write, I send it', 'The words wait in the field'],
-  ['send', 'Send by itself', 'Stopping sends the words'],
-  ['read', 'Send and read aloud', 'The answer is read to you'],
+  ['keep', 'pen', 'Write it down, I send it'],
+  ['send', 'send', 'Send when I stop'],
+  ['read', 'speak', 'Send and read the answer aloud'],
 ];
 
 export function dictationMode(storage) {
@@ -23,6 +24,7 @@ export function dictationModeMenu(mic, storage) {
   const menu = new Menu();
   let timer = null;
   let held = false;
+  menu.node.classList.add('dictation-menu');
   const open = () => {
     if (menu.open) return;
     const chosen = dictationMode(storage);
@@ -31,12 +33,10 @@ export function dictationModeMenu(mic, storage) {
       label: 'Dictation',
       above: true,
       focus: 'current',
-      items: [{ heading: 'Dictation' }, ...MODES.map(([id, label, description]) => ({
-        label,
-        description,
-        current: id === chosen,
-        action: () => storage.setItem(KEPT, id),
-      }))],
+      items: [{ node: choices(chosen, (id) => {
+        menu.close(false);
+        storage.setItem(KEPT, id);
+      }) }],
     });
   };
   mic.addEventListener('pointerdown', (event) => {
@@ -56,4 +56,23 @@ export function dictationModeMenu(mic, storage) {
     else menu.close(false);
     held = false;
   }, true);
+}
+
+// The three ways as icons in a row, the chosen one marked.
+function choices(chosen, choose) {
+  const row = document.createElement('div');
+  row.className = 'dictation-choices';
+  row.append(...MODES.map(([id, name, words]) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'menu-row';
+    button.title = words;
+    button.setAttribute('role', 'menuitemradio');
+    button.setAttribute('aria-checked', String(id === chosen));
+    button.setAttribute('aria-label', words);
+    button.append(icon(name));
+    button.addEventListener('click', () => choose(id));
+    return button;
+  }));
+  return row;
 }
