@@ -1,7 +1,8 @@
 // What the chat draws for each block of its conversation (chat-model.js `blocks`): the
 // person's and the agents' messages, the person's quotes as quotes (quotes.js), the files
 // a message carried (attachments.js) and the pictures the tools gave the agent under its
-// answer, and kernel notices and days as centred separators. A block drawn once is kept
+// answer, and kernel notices and days as centred separators. Another session's message is
+// folded to one line, its sender and the start of its words, and opened on request. A block drawn once is kept
 // while its events stay the same.
 
 import { sentFiles } from './attachments.js';
@@ -14,6 +15,13 @@ import { answer, colourCode, pictureNames } from './markdown.js';
 import { drawMessageText } from './quotes.js';
 
 const QUEUED = 'Queued · sends when the agent is done';
+
+// The start of another session's words, without the head that says who sent them and how
+// to reply.
+function preview(text) {
+  const words = text.startsWith('[Message ') && text.includes(']\n') ? text.slice(text.indexOf(']\n') + 2) : text;
+  return words.replace(/\s+/g, ' ').trim();
+}
 
 export class ChatItems {
   // `nameOf` names a session by its id; `voice`, when given, decorates an answer's foot;
@@ -45,7 +53,7 @@ export class ChatItems {
     if (block.kind === 'notice') node = noticeLine(block.events[0]);
     else if (block.kind === 'day') node = separator('chat-day', dayLabel(block.events[0].at));
     else if (block.kind === 'steps') node = this.steps(block.events, known?.node.open === true);
-    else node = this.message(block.events[0], block.kind === 'waiting', block.events.slice(1));
+    else node = this.message(block.events[0], block.kind === 'waiting', block.events.slice(1), known?.node.querySelector('.msg-fold')?.open === true);
     // The chat keeps its place by the block at its top edge (chat-place.js); a day's
     // separator is drawn only once the day before it is read, so it is never that block.
     if (block.kind !== 'day') node.dataset.block = block.key;
@@ -55,7 +63,7 @@ export class ChatItems {
 
   // A message; an answer with the pictures the tool calls `looked` gave the agent, under the
   // path each looked at.
-  message(event, waiting, looked = []) {
+  message(event, waiting, looked = [], open = false) {
     if (isQuiet(event)) return quietLine(event, waiting);
     const { kind } = event.sender;
     // A summary sent back from the side chat stands with the person's words, under its label.
@@ -63,7 +71,15 @@ export class ChatItems {
     const node = element('article', `msg ${kind === 'kernel' ? 'agent' : side ? 'person from-side-chat' : kind}`);
     node.dataset.id = event.id;
     const from = senderLabel(event.sender, this.nameOf);
-    if (from !== null && kind === 'session') node.append(element('div', 'msg-from', from));
+    const folded = kind === 'session' && !side;
+    const fold = folded ? element('details', 'msg-fold') : null;
+    if (fold) {
+      fold.open = open;
+      const summary = element('summary', 'msg-fold-summary');
+      summary.append(element('span', 'msg-from', from ?? 'From another session'), element('span', 'msg-preview', preview(event.text)));
+      fold.append(summary);
+      node.append(fold);
+    } else if (from !== null && kind === 'session') node.append(element('div', 'msg-from', from));
     if (side) node.querySelector('.msg-from').prepend(icon('chat'));
     const body = element('div', 'msg-body');
     if (kind === 'agent') {
@@ -74,7 +90,7 @@ export class ChatItems {
     } else {
       body.textContent = event.text;
     }
-    node.append(body, ...this.messagePictures(event, kind, looked), ...sentFiles(event), ...messageResult(event));
+    (fold ?? node).append(body, ...this.messagePictures(event, kind, looked), ...sentFiles(event), ...messageResult(event));
     const queued = waiting && !event.result;
     const foot = element('div', queued ? 'msg-foot queued-tag' : 'msg-foot');
     const time = element('time', 'msg-time', clock(event.at));

@@ -133,7 +133,12 @@ def test_a_scripted_conversation_shows_words_and_markdown_and_folds_tool_calls(
     expect(markup.locator("script, img")).to_have_count(0)
     from_other = chat.locator(".msg.session")
     expect(from_other.locator(".msg-from")).to_have_text("From Review the API")
+    # Why: another session's message is folded to its sender and the start of its words.
+    expect(from_other.locator(".msg-body")).not_to_be_visible()
+    expect(from_other.locator(".msg-preview")).to_be_visible()
+    from_other.locator("summary").click()
     expect(from_other.locator(".msg-body")).to_have_text(text)
+    expect(from_other.locator(".msg-preview")).not_to_be_visible()
     assert page.evaluate("window.ran") is None
     background = chat.locator(".msg.person .msg-body").first.evaluate(
         "(body) => getComputedStyle(body).backgroundColor"
