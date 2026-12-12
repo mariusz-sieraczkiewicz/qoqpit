@@ -1,0 +1,9 @@
+id = "mail"
+name = "Mail"
+version = "0.1.0"
+api = "v1"
+description = "An agent that searches and reads your mailboxes, those set up in Himalaya on this computer, and changes nothing in them."
+optional = true
+
+[contributes.agent-kinds]
+files = ["agents/*/AGENT.md"]
