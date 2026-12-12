@@ -343,7 +343,7 @@ export class ChatView {
 
   async sendMessage() {
     const { id } = this.session ?? {};
-    if (id === undefined) return;
+    if (id === undefined || this.voice?.sendDictation(() => this.sendMessage())) return;
     const text = this.composer.text(id);
     const files = this.composer.attachments.ready(id);
     if ((text.trim() === '' && files?.length === 0) || this.send.disabled) return;

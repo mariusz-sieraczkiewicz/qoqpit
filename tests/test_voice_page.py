@@ -122,13 +122,18 @@ def test_dictation_fills_the_box_in_polish_and_english_and_sends_only_when_asked
     mic.click()
     mic.click()
     expect(page.get_by_text("Nothing was heard.")).to_be_visible()
+    mic.click()
+    hear(page, "Ship it.", final=True)
+    page.locator(".chat-compose button.send").click()
+    expect(page.locator(".msg.person .msg-body").last).to_have_text("Ship it.")
+    expect(mic).to_have_attribute("aria-pressed", "false")
     expect(box).to_have_value("")
 
     assert language == "pl-PL"
     assert page.evaluate("window.__voice.recognitions.at(-1).lang") == "en-US"
     until(
         lambda: kernel.harness.session(id).received,
-        ["Dzień dobry, popraw test logowania.", "Also check the logout form."],
+        ["Dzień dobry, popraw test logowania.", "Also check the logout form.", "Ship it."],
     )
     opened.close()
 

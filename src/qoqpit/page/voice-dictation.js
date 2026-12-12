@@ -1,7 +1,7 @@
 // Dictation into the message field, for voice-view.js. The browser's own listening puts what
 // is heard into the field as it arrives; a voice engine records and, once stopped, adds what
-// was said after whatever the field then holds. The words stay there for the person to send
-// or correct; nothing is sent by itself. While it listens, the field's row shows a meter of
+// was said after whatever the field then holds. Stopped with the microphone, the words stay
+// there for the person to send or correct; stopped with Send, they are sent once they are in. While it listens, the field's row shows a meter of
 // the sound it hears and the time it has listened; stopped while a voice engine still writes
 // down what was said, it says so until the words are in.
 
@@ -76,6 +76,15 @@ export class Dictation {
     this.drawLevel(0);
   }
 
+  // Stop, and call `send` once the words are in, unless nothing was heard; false when not
+  // dictating.
+  send(send) {
+    if (this.current === null) return false;
+    this.current.send = send;
+    this.stop(true);
+    return true;
+  }
+
   // Stop dictating; false when it was not. With `finish`, a listener that writes recordings
   // down still fills the box with what was said up to now, and dictation ends after it.
   stop(finish = false) {
@@ -83,7 +92,8 @@ export class Dictation {
     const current = this.current;
     const { handle, add, phrases } = current;
     // Stopped by the person with nothing made out: said, rather than ending in silence.
-    const unheard = () => phrases.length === 0 && current.partial === '' && !handle?.failed;
+    const heard = () => phrases.length > 0 || current.partial !== '';
+    const unheard = () => !heard() && !handle?.failed;
     if (finish && typeof handle?.finish === 'function') {
       if (this.current.finishing) return false;
       const ticket = this.ticket;
@@ -96,6 +106,7 @@ export class Dictation {
         this.ticket += 1;
         if (unheard()) current.ended(NOTHING);
         this.changed();
+        if (heard()) current.send?.();
       });
       return true;
     }
@@ -103,6 +114,7 @@ export class Dictation {
     this.ticket += 1;
     handle?.stop();
     if (finish && unheard()) current.ended(NOTHING);
+    if (finish && heard()) current.send?.();
     return true;
   }
 

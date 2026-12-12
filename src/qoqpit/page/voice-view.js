@@ -360,6 +360,13 @@ export class VoiceView {
     this.draw();
   }
 
+  // The person sends while dictating: the words come in first, then `send` runs.
+  sendDictation(send) {
+    if (!this.dictation.send(send)) return false;
+    this.draw();
+    return true;
+  }
+
   // Stop dictating; with `finish`, what was said up to now still arrives when the engine
   // writes recordings down.
   stopDictation(finish = false) {
@@ -392,6 +399,7 @@ export class VoiceView {
     this.mic.disabled = !usable;
     this.mic.classList.toggle('on', this.dictation.on);
     this.dictation.node.hidden = !this.dictation.on;
+    this.box.form?.classList.toggle('dictating', this.dictation.on);
     this.mic.setAttribute('aria-pressed', String(this.dictation.on));
     label(this.mic, this.dictation.on ? 'Stop dictating' : 'Dictate', 'dictate');
     this.talkButton.hidden = !listen || !read;

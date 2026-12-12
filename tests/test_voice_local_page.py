@@ -104,8 +104,9 @@ def test_the_local_voice_installs_when_chosen_then_reads_and_writes_down(
     page.locator(".voice-mic").click()
     page.wait_for_function("window.__mic.recording() === 1")
     page.evaluate("window.__mic.say(1.2)")
-    page.locator(".voice-mic").click()
-    expect(box).to_have_value("Hello from the local voice.")
+    page.locator(".chat-compose button.send").click()
+    expect(page.locator(".msg.person .msg-body").last).to_have_text("Hello from the local voice.")
+    expect(box).to_have_value("")
     spoken = page.evaluate("window.__voice.spoken.length")
     opened.close()
 
