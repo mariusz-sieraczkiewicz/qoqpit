@@ -17,7 +17,8 @@ from starlette.testclient import TestClient
 from qoqpit.kernel.api.table import INVALID_PARAMS, RpcError
 from qoqpit.kernel.api.web import create_app
 from qoqpit.kernel.core import Kernel
-from qoqpit.kernel.settings import SECRETS_FILE, SETTINGS_FILE, Setting
+from qoqpit.kernel.setting_files import SECRETS_FILE, SETTINGS_FILE
+from qoqpit.kernel.settings import Setting
 
 PORT = 7800
 PLACEHOLDER = "test-only-placeholder-secret-0000"

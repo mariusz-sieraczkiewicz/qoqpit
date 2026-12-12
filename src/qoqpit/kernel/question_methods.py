@@ -24,6 +24,7 @@ ANSWERED = "The question was already answered; nothing was sent."
 MOVED_ON = ("working", "idle", "waiting")
 QUICK_ANSWERS = Setting(
     name="quickAnswers",
+    personal=True,
     value_type=bool,
     default=True,
     label="Quick answers",

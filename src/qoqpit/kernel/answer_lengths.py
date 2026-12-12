@@ -72,6 +72,7 @@ def _choice(length: Length) -> str:
 
 DEFAULT = Setting(
     name="sessions.answerLength",
+    personal=True,
     value_type=str,
     default=FIRST,
     label="Answer length",

@@ -12,7 +12,7 @@ from qoqpit.kernel.data_format import FORMAT_FILE
 from qoqpit.kernel.native_archives import archive_path
 from qoqpit.kernel.note_records import DELETED, NOTES, VERSIONS
 from qoqpit.kernel.ownership import OWNERS
-from qoqpit.kernel.settings import SECRETS_FILE
+from qoqpit.kernel.setting_files import SECRETS_FILE
 
 MAX_BYTES = MAX_COPY_FILE_BYTES
 _FILES = {

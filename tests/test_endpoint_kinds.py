@@ -12,7 +12,7 @@ import pytest
 from qoqpit.kernel.core import Kernel
 from qoqpit.kernel.harnesses import HARNESSES
 from qoqpit.kernel.model_sources import MODEL_SOURCES
-from qoqpit.kernel.settings import SECRETS_FILE, SETTINGS_FILE
+from qoqpit.kernel.setting_files import SECRETS_FILE, SETTINGS_FILE
 from qoqpit.testing.fake_harness import FakeHarness
 from qoqpit.testing.places import FakePlace
 from tests.model_sources import KEY, closed_address, listing_endpoint

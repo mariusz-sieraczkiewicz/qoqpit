@@ -82,6 +82,7 @@ def _named(voices: Any) -> bool:
 
 VOICE = Setting(
     name="voice",
+    personal=True,
     value_type=bool,
     default=True,
     label="Voice",
@@ -95,6 +96,7 @@ RATES = (0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0)
 
 RATE = Setting(
     name="voiceRate",
+    personal=True,
     value_type=float,
     default=1.0,
     label="Speed",
@@ -134,6 +136,7 @@ VOICES = Setting(
 
 TONES = Setting(
     name="voiceTones",
+    personal=True,
     value_type=bool,
     default=True,
     label="Turn tones",
@@ -146,6 +149,7 @@ TONES = Setting(
 
 PROGRESS = Setting(
     name="voiceProgress",
+    personal=True,
     value_type=bool,
     default=True,
     label="Speak progress",
@@ -159,6 +163,7 @@ PROGRESS = Setting(
 
 PROGRESS_EVERY = Setting(
     name="voiceProgressEvery",
+    personal=True,
     value_type=int,
     default=45,
     label="Progress every",
@@ -178,6 +183,7 @@ PROGRESS_EVERY = Setting(
 
 SPEAKER = Setting(
     name="voiceSpeaker",
+    personal=True,
     value_type=str,
     default=BROWSER,
     label="Reads aloud",
@@ -193,6 +199,7 @@ SPEAKER = Setting(
 
 WRITER = Setting(
     name="voiceWriter",
+    personal=True,
     value_type=str,
     default=BROWSER,
     label="Writes down",
@@ -204,6 +211,7 @@ WRITER = Setting(
 
 SIDE = Setting(
     name="voiceSide",
+    personal=True,
     value_type=str,
     default="man",
     label="The conversation speaks with",
@@ -216,6 +224,7 @@ SIDE = Setting(
 
 PICKS = Setting(
     name="voicePicks",
+    personal=True,
     value_type=str,
     default="{}",
     label="Voices",

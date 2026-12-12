@@ -52,6 +52,7 @@ def stored_defaults(text: str) -> str | None:
 
 DEFAULTS = Setting(
     name="sessions.defaults",
+    personal=True,
     value_type=str,
     default="{}",
     label="Default sessions",
@@ -64,6 +65,7 @@ DEFAULTS = Setting(
 
 AGENT = Setting(
     name="sessions.harness",
+    personal=True,
     value_type=str,
     default="",
     label="Agent",
@@ -72,6 +74,7 @@ AGENT = Setting(
 )
 PLACE = Setting(
     name="sessions.place",
+    personal=True,
     value_type=str,
     default="",
     label="Place",
@@ -80,6 +83,7 @@ PLACE = Setting(
 )
 FOLDER = Setting(
     name="sessions.folder",
+    personal=True,
     value_type=str,
     default="",
     label="Folder",
@@ -88,6 +92,7 @@ FOLDER = Setting(
 )
 WORKTREE = Setting(
     name="sessions.worktree",
+    personal=True,
     value_type=str,
     default="repository",
     label="Work in",
@@ -98,6 +103,7 @@ WORKTREE = Setting(
 )
 PROOT = Setting(
     name="sessions.proot",
+    personal=True,
     value_type=bool,
     default=False,
     label="Run in PRoot",

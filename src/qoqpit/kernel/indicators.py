@@ -57,6 +57,7 @@ INDICATORS: Kind[IndicatorSource] = Kind("indicators", IndicatorSource, lambda s
 
 SHOW_SPENDING = Setting(
     name="sidebarSpending",
+    personal=True,
     value_type=bool,
     default=True,
     label="Spending in the sidebar",
@@ -66,6 +67,7 @@ SHOW_SPENDING = Setting(
 )
 SPENDING_PERIOD = Setting(
     name="spendingPeriod",
+    personal=True,
     value_type=str,
     default="day",
     label="Spending period",

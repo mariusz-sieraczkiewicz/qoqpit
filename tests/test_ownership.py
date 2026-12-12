@@ -65,6 +65,10 @@ class Family:
     def notes(self, headers: dict[str, str]) -> list[str]:
         return [each["title"] for each in self.done(headers, "kernel.notes.list")["notes"]]
 
+    def theme(self, headers: dict[str, str]) -> str:
+        found: str = self.done(headers, "kernel.settings.get", key="kernel.theme")["value"]
+        return found
+
 
 @pytest.fixture
 def local() -> FakePlace:
@@ -115,3 +119,19 @@ def test_each_account_sees_and_acts_on_only_its_own_sessions_and_notes(
     assert family.sessions(command) == [second]
     assert done(command, "kernel.messages.peers", session=second) == {"peers": []}
     assert refused(command, "kernel.messages.send", key=key(local, second), to=first, text="Hi")
+
+
+def test_personal_settings_are_each_persons_own_and_the_first_account_keeps_what_it_has(
+    family: Family,
+) -> None:
+    anna, ben, done = family.anna, family.ben, family.done
+    first = family.start(anna, "Anna's")
+    done(anna, "kernel.settings.set", key="kernel.theme", value="dark")
+    assert (family.theme(anna), family.theme(ben)) == ("dark", "system")
+    done(ben, "kernel.settings.set", key="kernel.theme", value="light")
+    assert (family.theme(anna), family.theme(ben)) == ("dark", "light")
+
+    # However the list of accounts is ordered later.
+    family.listed(["ben@example.com", "anna@example.com"])
+    assert (family.sessions(anna), family.sessions(ben)) == ([first], [])
+    assert (family.theme(anna), family.theme(ben)) == ("dark", "light")

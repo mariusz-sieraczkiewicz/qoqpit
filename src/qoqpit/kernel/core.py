@@ -172,7 +172,9 @@ class Kernel:
         self.events = EventHub(self.table)
         self.settings = Settings(
             data,
-            lambda change: self.events.publish(SETTINGS_CHANGED, change, change.device),
+            lambda change: self.events.publish(
+                SETTINGS_CHANGED, change, change.device, only=self.settings.whose(change.key)
+            ),
             writer=self.data_writer,
         )
         self.info = KernelInfo(name=NAME, version=version(NAME), api_version=API_VERSION)

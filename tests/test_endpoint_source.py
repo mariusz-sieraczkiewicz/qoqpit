@@ -25,7 +25,7 @@ from qoqpit.kernel.places import (
     TerminalSpec,
 )
 from qoqpit.kernel.session_records import SESSIONS_FILE
-from qoqpit.kernel.settings import SECRETS_FILE, SETTINGS_FILE
+from qoqpit.kernel.setting_files import SECRETS_FILE, SETTINGS_FILE
 from qoqpit.testing.fake_harness import FakeHarness, FakeSession
 from tests.model_sources import (
     KEY,

@@ -26,6 +26,7 @@ from qoqpit.kernel.settings import Setting, Settings
 
 SOURCE = Setting(
     name="sessions.source",
+    personal=True,
     value_type=str,
     default=OWN_LOGIN,
     label="Model source",
@@ -36,6 +37,7 @@ SOURCE = Setting(
 )
 MODEL = Setting(
     name="sessions.model",
+    personal=True,
     value_type=str,
     default="",
     label="Model",

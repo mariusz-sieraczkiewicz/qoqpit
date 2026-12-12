@@ -2,7 +2,7 @@
 
 import logging
 from collections.abc import Callable
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 from typing import Annotated, Any, Literal
@@ -11,14 +11,12 @@ import anyio
 from pydantic import ConfigDict, Field, JsonValue, StringConstraints, TypeAdapter, ValidationError
 
 from qoqpit.kernel.api.table import INVALID_PARAMS, NAMESPACE, SHORT_NAME, ApiModel, RpcError
-from qoqpit.kernel.data import DataWriter, KeptFiles, keep_unreadable, read_json
+from qoqpit.kernel.data import DataWriter
+from qoqpit.kernel.ownership import FIRST, Viewer, viewer
+from qoqpit.kernel.setting_files import Stored, load, save_secrets, save_settings
 from qoqpit.kernel.setting_lists import SettingList, SettingListInfo, list_info
 
 log = logging.getLogger(__name__)
-
-SETTINGS_FILE = "settings.json"
-SECRETS_FILE = "secrets.json"
-"""Both in the data directory; written whole, atomically, readable by the owner only."""
 
 Scope = Literal["shared", "device"]
 """Shared: the person's choice everywhere. Device: one browser or app only."""
@@ -123,6 +121,9 @@ class Setting[T: (bool, int, float, str)]:
     label: str
     description: str
     scope: Scope = "shared"
+    personal: bool = False
+    """With accounts, each has their own value of a shared one: the first account's is the
+    shared value, and another's applies only to what they ask."""
     secret: bool = False
     """A secret is a shared string whose value no client ever reads back."""
     choices: tuple[T, ...] | None = None
@@ -187,36 +188,6 @@ class Setting[T: (bool, int, float, str)]:
 Watcher = Callable[[Any, str | None], None]
 
 
-@dataclass
-class Stored:
-    shared: dict[str, Any] = field(default_factory=dict)
-    devices: dict[str, dict[str, Any]] = field(default_factory=dict)
-    secrets: dict[str, str] = field(default_factory=dict)
-
-    def find(self, setting: Setting[Any], device: str | None) -> Any:
-        if setting.secret:
-            return self.secrets.get(setting.key)
-        if setting.scope == "device":
-            return None if device is None else self.devices.get(device, {}).get(setting.key)
-        return self.shared.get(setting.key)
-
-    def changed(self, setting: Setting[Any], value: Any, device: str | None) -> "Stored":
-        """A copy with the setting's value, or without it when `value` is None."""
-        stored = Stored(dict(self.shared), dict(self.devices), dict(self.secrets))
-        values: dict[str, Any] = stored.shared
-        if setting.secret:
-            values = stored.secrets
-        elif device is not None:
-            values = stored.devices[device] = dict(self.devices.get(device, {}))
-        if value is None:
-            values.pop(setting.key, None)
-        else:
-            values[setting.key] = value
-        if device is not None and not values:
-            del stored.devices[device]
-        return stored
-
-
 class Settings:
     """The store: values in `settings.json`, secrets in `secrets.json`, or only in memory
     when there is no data directory.
@@ -238,7 +209,7 @@ class Settings:
         self.declared: dict[str, Setting[Any]] = {}
         self._watchers: dict[str, list[Watcher]] = {}
         self._lock = anyio.Lock()
-        self._stored = Stored() if data is None else _load(data)
+        self._stored = Stored() if data is None else load(data)
 
     def declare[T: (bool, int, float, str)](self, owner: str, setting: Setting[T]) -> Setting[T]:
         """Declare `setting` as `<owner>.<name>`, where the owner is `kernel` or a plugin's id."""
@@ -258,7 +229,7 @@ class Settings:
         self, setting: Setting[T], device: str | None = None
     ) -> T:
         """The setting's current value; for a device setting, that device's."""
-        stored = self._stored.find(setting, device)
+        stored = self._stored.find(setting, device, _account(setting))
         if stored is None:
             return setting.default
         try:
@@ -296,7 +267,11 @@ class Settings:
             for device, values in stored.devices.items()
             if (kept := {key: value for key, value in values.items() if key not in keys})
         }
-        self._stored = Stored(shared, devices, dict(stored.secrets))
+        accounts = {
+            account: {key: value for key, value in values.items() if key not in keys}
+            for account, values in stored.accounts.items()
+        }
+        self._stored = Stored(shared, devices, dict(stored.secrets), accounts)
 
     def setting(self, key: str) -> Setting[Any]:
         setting = self.declared.get(key)
@@ -328,8 +303,13 @@ class Settings:
             checker_label=setting.checker_label,
             default=None if setting.secret else setting.default,
             value=None if setting.secret else self.value(setting, device),
-            is_set=self._stored.find(setting, device) is not None,
+            is_set=self._stored.find(setting, device, _account(setting)) is not None,
         )
+
+    def whose(self, key: str) -> Viewer | None:
+        """The one account a change of the setting made now concerns; None for all."""
+        setting, who = self.declared.get(key), viewer()
+        return (who or FIRST) if setting is not None and setting.personal else None
 
     async def write(self, key: str, value: Any, device: str | None = None) -> SettingInfo:
         """Store a value; one that does not fit the setting's type is refused."""
@@ -345,9 +325,9 @@ class Settings:
             device = None
         elif device is None:
             raise RpcError(INVALID_PARAMS, "A device setting needs a device", {"key": setting.key})
-        save = _save_secrets if setting.secret else _save_settings
+        save = save_secrets if setting.secret else save_settings
         async with self._lock:
-            stored = self._stored.changed(setting, value, device)
+            stored = self._stored.changed(setting, value, device, _account(setting))
 
             def accept(_: None) -> None:
                 self._stored = stored
@@ -376,6 +356,12 @@ class Settings:
                     log.error("a watcher of %s failed: %s", setting.key, failure)  # noqa: TRY400 - a traceback could hold the secret
                 else:
                     log.exception("a watcher of %s failed", setting.key)
+
+
+def _account(setting: Setting[Any]) -> str | None:
+    """The account whose own value of the setting is asked for; None for the shared one."""
+    who = viewer()
+    return None if who is None or not setting.personal else who.account
 
 
 def _declaration_problem(setting: Setting[Any]) -> str | None:
@@ -428,45 +414,3 @@ def _list_problem(setting: Setting[Any], items: SettingList) -> str | None:
     if setting.value_type is not str or setting.secret or setting.choices:
         return "only a string that is not a secret and has no choices holds a list"
     return items.problem()
-
-
-def _load(data: Path) -> Stored:
-    settings, secrets = read_json(data / SETTINGS_FILE), read_json(data / SECRETS_FILE)
-    shared, devices = settings.get("shared", {}), settings.get("devices", {})
-    shared = shared if isinstance(shared, dict) else {}
-    devices = (
-        {name: values for name, values in devices.items() if isinstance(values, dict)}
-        if isinstance(devices, dict)
-        else {}
-    )
-    secrets = {key: value for key, value in secrets.items() if isinstance(value, str)}
-    return Stored(shared, devices, secrets)
-
-
-def _save_settings(data: Path, stored: Stored, files: KeptFiles) -> None:
-    path = data / SETTINGS_FILE
-    content = read_json(path)
-    devices = content.get("devices", {})
-    unreadable = (
-        {name: value for name, value in devices.items() if not isinstance(value, dict)}
-        if isinstance(devices, dict)
-        else {}
-    )
-    if (
-        not isinstance(devices, dict)
-        or not isinstance(content.get("shared", {}), dict)
-        or not unreadable.keys().isdisjoint(stored.devices)
-    ):
-        keep_unreadable(path, move=False)
-    updated = {"shared": stored.shared, "devices": {**unreadable, **stored.devices}}
-    files.json(path, {**content, **updated})
-
-
-def _save_secrets(data: Path, stored: Stored, files: KeptFiles) -> None:
-    path = data / SECRETS_FILE
-    unreadable = {
-        key: value for key, value in read_json(path).items() if not isinstance(value, str)
-    }
-    if not unreadable.keys().isdisjoint(stored.secrets):
-        keep_unreadable(path, move=False)
-    files.json(path, {**unreadable, **stored.secrets})

@@ -6,6 +6,7 @@ SIZES = (12, 13, 14, 15, 16, 18, 20)
 
 THEME = Setting(
     name="theme",
+    personal=True,
     value_type=str,
     default="system",
     label="Theme",
@@ -48,6 +49,7 @@ size and before the terminal's copy, which share its order; 0 follows the text s
 
 COPY_ON_DRAG = Setting(
     name="terminalCopyOnDrag",
+    personal=True,
     value_type=bool,
     default=True,
     label="Copy by dragging in the terminal",
